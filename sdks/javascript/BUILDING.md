@@ -253,7 +253,7 @@ WORKDIR /app
 
 ## Getting Help
 
-- **Issues**: https://github.com/optave/SDK-optave-client-integration/issues
+- **Issues**: https://github.com/optave/interface-client-sdk-lib-dist/issues
 - **Documentation**: See README.md for SDK usage
 
 ## License
