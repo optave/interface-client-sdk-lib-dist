@@ -1,7 +1,7 @@
 // AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: specs/asyncapi.yaml (info.version: 3.2.3)
+// Source: specs/asyncapi.yaml (protocol version: 1.0.0)
 
-export type OptaveAction = 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
+export type OptaveAction = 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'assistant' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
 
 export interface Payload {
   session: Session;
@@ -69,8 +69,8 @@ export interface MessageEnvelope {
   traceId?: string;
   idempotencyKey?: string;
   identifier?: 'message';
-  action: 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
-  schemaRef: 'optave.message.v3';
+  action: 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'assistant' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
+  schemaRef: string;
   sdkVersion?: string;
   networkLatencyMs?: number;
   timestamp?: string;
@@ -87,8 +87,8 @@ export interface ResponseEnvelope {
   traceId?: string;
   idempotencyKey?: string;
   identifier?: 'message';
-  action: 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
-  schemaRef: 'optave.response.v3' | 'optave.error.v3';
+  action: 'adjust' | 'elevate' | 'customerinteraction' | 'interaction' | 'assistant' | 'reception' | 'summarize' | 'translate' | 'recommend' | 'insights';
+  schemaRef: string;
   sdkVersion?: string;
   networkLatencyMs?: number;
   timestamp?: string;

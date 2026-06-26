@@ -54,8 +54,8 @@ export const Console = {
     critical: '🚨',
     info: '📊',
     increase: '📈',
-    decrease: '📉'
-  }
+    decrease: '📉',
+  },
 };
 
 /**
@@ -63,52 +63,52 @@ export const Console = {
  * Provides consistent mocking across scripts that need browser APIs
  */
 export function setupBrowserGlobals() {
-  // Mock EventTarget for browser builds
+  // Mock EventTarget for browser builds.
+  // Defined as a constructor function (not a class) so this file stays within the
+  // max-classes-per-file limit while preserving identical `new EventTarget()` behavior.
   if (!global.EventTarget) {
-    global.EventTarget = class EventTarget {
-      constructor() {
-        this._events = {};
-      }
-
-      addEventListener(event, listener) {
-        if (!this._events[event]) this._events[event] = [];
-        this._events[event].push(listener);
-      }
-
-      removeEventListener(event, listener) {
-        if (this._events[event]) {
-          const index = this._events[event].indexOf(listener);
-          if (index > -1) this._events[event].splice(index, 1);
-        }
-      }
-
-      dispatchEvent(event) {
-        if (this._events[event.type]) {
-          this._events[event.type].forEach(listener => listener(event));
-        }
-        return true;
+    const EventTargetMock = function EventTargetMock() {
+      this._events = {};
+    };
+    EventTargetMock.prototype.addEventListener = function addEventListener(event, listener) {
+      if (!this._events[event]) this._events[event] = [];
+      this._events[event].push(listener);
+    };
+    EventTargetMock.prototype.removeEventListener = function removeEventListener(event, listener) {
+      if (this._events[event]) {
+        const index = this._events[event].indexOf(listener);
+        if (index > -1) this._events[event].splice(index, 1);
       }
     };
+    EventTargetMock.prototype.dispatchEvent = function dispatchEvent(event) {
+      if (this._events[event.type]) {
+        this._events[event.type].forEach((listener) => listener(event));
+      }
+      return true;
+    };
+    global.EventTarget = EventTargetMock;
   }
 
-  // Mock Event and CustomEvent
+  // Mock Event and CustomEvent as constructor functions (see EventTarget note above).
   if (!global.Event) {
-    global.Event = class Event {
-      constructor(type, options = {}) {
-        this.type = type;
-        this.bubbles = options.bubbles || false;
-        this.cancelable = options.cancelable || false;
-      }
+    const EventMock = function EventMock(type, options = {}) {
+      this.type = type;
+      this.bubbles = options.bubbles || false;
+      this.cancelable = options.cancelable || false;
     };
+    global.Event = EventMock;
   }
 
   if (!global.CustomEvent) {
-    global.CustomEvent = class CustomEvent extends Event {
-      constructor(type, options = {}) {
-        super(type);
-        this.detail = options.detail;
-      }
+    // Inherit from the resolved global Event constructor to mirror `class CustomEvent extends Event`.
+    const EventCtor = global.Event;
+    const CustomEventMock = function CustomEventMock(type, options = {}) {
+      EventCtor.call(this, type);
+      this.detail = options.detail;
     };
+    CustomEventMock.prototype = Object.create(EventCtor.prototype);
+    CustomEventMock.prototype.constructor = CustomEventMock;
+    global.CustomEvent = CustomEventMock;
   }
 
   // Mock crypto.getRandomValues for UUID generation
@@ -124,49 +124,48 @@ export function setupBrowserGlobals() {
     };
   }
 
-  // Mock WebSocket
+  // Mock WebSocket as a constructor function inheriting from EventEmitter
+  // (see EventTarget note above for why a class is not used here).
   if (!global.WebSocket) {
-    global.WebSocket = class WebSocket extends EventEmitter {
-      static CONNECTING = 0;
-      static OPEN = 1;
-      static CLOSING = 2;
-      static CLOSED = 3;
+    const WebSocketMock = function WebSocketMock(url, protocols) {
+      EventEmitter.call(this);
+      this.url = url;
+      this.protocols = protocols;
+      this.readyState = WebSocketMock.CONNECTING;
+      this.bufferedAmount = 0;
 
-      constructor(url, protocols) {
-        super();
-        this.url = url;
-        this.protocols = protocols;
-        this.readyState = WebSocket.CONNECTING;
-        this.bufferedAmount = 0;
-
-        // Simulate async connection
-        setTimeout(() => {
-          this.readyState = WebSocket.OPEN;
-          if (this.onopen) this.onopen(new Event('open'));
-          this.emit('open', new Event('open'));
-        }, 10);
-      }
-
-      send(data) {
-        if (this.readyState !== WebSocket.OPEN) {
-          throw new Error('WebSocket is not open');
-        }
-        // Mock sending - emit message back for testing
-        setTimeout(() => {
-          if (this.onmessage) this.onmessage({ data });
-          this.emit('message', { data });
-        }, 5);
-      }
-
-      close(code = 1000, reason = '') {
-        this.readyState = WebSocket.CLOSING;
-        setTimeout(() => {
-          this.readyState = WebSocket.CLOSED;
-          if (this.onclose) this.onclose({ code, reason });
-          this.emit('close', { code, reason });
-        }, 5);
-      }
+      // Simulate async connection
+      setTimeout(() => {
+        this.readyState = WebSocketMock.OPEN;
+        if (this.onopen) this.onopen(new global.Event('open'));
+        this.emit('open', new global.Event('open'));
+      }, 10);
     };
+    WebSocketMock.CONNECTING = 0;
+    WebSocketMock.OPEN = 1;
+    WebSocketMock.CLOSING = 2;
+    WebSocketMock.CLOSED = 3;
+    WebSocketMock.prototype = Object.create(EventEmitter.prototype);
+    WebSocketMock.prototype.constructor = WebSocketMock;
+    WebSocketMock.prototype.send = function send(data) {
+      if (this.readyState !== WebSocketMock.OPEN) {
+        throw new Error('WebSocket is not open');
+      }
+      // Mock sending - emit message back for testing
+      setTimeout(() => {
+        if (this.onmessage) this.onmessage({ data });
+        this.emit('message', { data });
+      }, 5);
+    };
+    WebSocketMock.prototype.close = function close(code = 1000, reason = '') {
+      this.readyState = WebSocketMock.CLOSING;
+      setTimeout(() => {
+        this.readyState = WebSocketMock.CLOSED;
+        if (this.onclose) this.onclose({ code, reason });
+        this.emit('close', { code, reason });
+      }, 5);
+    };
+    global.WebSocket = WebSocketMock;
   }
 }
 
@@ -189,7 +188,7 @@ export class VMContextManager {
       require: global.require,
       Buffer: global.Buffer,
       process: global.process,
-      global: global,
+      global,
       EventEmitter,
       EventTarget: global.EventTarget,
       Event: global.Event,
@@ -199,7 +198,7 @@ export class VMContextManager {
       setTimeout: global.setTimeout,
       clearTimeout: global.clearTimeout,
       setInterval: global.setInterval,
-      clearInterval: global.clearInterval
+      clearInterval: global.clearInterval,
     };
 
     return this.context;
@@ -240,23 +239,26 @@ export class VMContextManager {
 }
 
 /**
- * File analysis utilities
+ * File analysis utilities.
+ *
+ * Implemented as a plain object (not a class) because it only exposes static-style
+ * helpers and is never instantiated.
  */
-export class FileAnalyzer {
+export const FileAnalyzer = {
   /**
    * Analyze export surface of a constructor function
    * @param {Function} BuildClass - Constructor function
    * @param {string} buildName - Build name for identification
    * @returns {Object} Analysis result
    */
-  static analyzeExportSurface(BuildClass, buildName) {
+  analyzeExportSurface(BuildClass, buildName) {
     if (!BuildClass || typeof BuildClass !== 'function') {
       return {
         buildName,
         error: 'Invalid or missing constructor function',
         staticProperties: [],
         staticMethods: [],
-        instanceMethods: []
+        instanceMethods: [],
       };
     }
 
@@ -265,13 +267,13 @@ export class FileAnalyzer {
       error: null,
       staticProperties: [],
       staticMethods: [],
-      instanceMethods: []
+      instanceMethods: [],
     };
 
     try {
       // Analyze static properties and methods
       const staticNames = Object.getOwnPropertyNames(BuildClass);
-      staticNames.forEach(name => {
+      staticNames.forEach((name) => {
         if (name === 'prototype' || name === 'length' || name === 'name') return;
 
         const value = BuildClass[name];
@@ -280,14 +282,14 @@ export class FileAnalyzer {
         if (typeof value === 'function') {
           analysis.staticMethods.push({
             name,
-            enumerable: descriptor?.enumerable || false
+            enumerable: descriptor?.enumerable || false,
           });
         } else {
           analysis.staticProperties.push({
             name,
             type: typeof value,
             enumerable: descriptor?.enumerable || false,
-            isObject: value && typeof value === 'object'
+            isObject: value && typeof value === 'object',
           });
         }
       });
@@ -295,7 +297,7 @@ export class FileAnalyzer {
       // Analyze prototype methods
       if (BuildClass.prototype) {
         const protoNames = Object.getOwnPropertyNames(BuildClass.prototype);
-        protoNames.forEach(name => {
+        protoNames.forEach((name) => {
           if (name === 'constructor') return;
 
           const value = BuildClass.prototype[name];
@@ -304,7 +306,7 @@ export class FileAnalyzer {
           if (typeof value === 'function') {
             analysis.instanceMethods.push({
               name,
-              enumerable: descriptor?.enumerable || false
+              enumerable: descriptor?.enumerable || false,
             });
           }
         });
@@ -314,19 +316,22 @@ export class FileAnalyzer {
     }
 
     return analysis;
-  }
-}
+  },
+};
 
 /**
- * Report generation utilities
+ * Report generation utilities.
+ *
+ * Implemented as a plain object (not a class) because it only exposes static-style
+ * helpers and is never instantiated.
  */
-export class ReportGenerator {
+export const ReportGenerator = {
   /**
    * Generate comparison report between analyses
    * @param {Array} analyses - Array of analysis objects
    * @returns {Object} Comparison report
    */
-  static generateComparisonReport(analyses) {
+  generateComparisonReport(analyses) {
     if (!analyses.length) {
       return { consistent: false, errors: ['No analyses provided'] };
     }
@@ -336,7 +341,7 @@ export class ReportGenerator {
     const errors = [];
 
     // Check for errors in any analysis
-    analyses.forEach(analysis => {
+    analyses.forEach((analysis) => {
       if (analysis.error) {
         errors.push(`${analysis.buildName}: ${analysis.error}`);
       }
@@ -351,34 +356,34 @@ export class ReportGenerator {
       const current = analyses[i];
 
       // Compare static methods
-      const refStaticMethods = new Set(reference.staticMethods.map(m => m.name));
-      const currStaticMethods = new Set(current.staticMethods.map(m => m.name));
+      const refStaticMethods = new Set(reference.staticMethods.map((m) => m.name));
+      const currStaticMethods = new Set(current.staticMethods.map((m) => m.name));
 
-      const missingStatic = [...refStaticMethods].filter(name => !currStaticMethods.has(name));
-      const extraStatic = [...currStaticMethods].filter(name => !refStaticMethods.has(name));
+      const missingStatic = [...refStaticMethods].filter((name) => !currStaticMethods.has(name));
+      const extraStatic = [...currStaticMethods].filter((name) => !refStaticMethods.has(name));
 
       if (missingStatic.length || extraStatic.length) {
         inconsistencies.push({
           builds: [reference.buildName, current.buildName],
           type: 'static methods',
           missing: missingStatic,
-          extra: extraStatic
+          extra: extraStatic,
         });
       }
 
       // Compare instance methods
-      const refInstanceMethods = new Set(reference.instanceMethods.map(m => m.name));
-      const currInstanceMethods = new Set(current.instanceMethods.map(m => m.name));
+      const refInstanceMethods = new Set(reference.instanceMethods.map((m) => m.name));
+      const currInstanceMethods = new Set(current.instanceMethods.map((m) => m.name));
 
-      const missingInstance = [...refInstanceMethods].filter(name => !currInstanceMethods.has(name));
-      const extraInstance = [...currInstanceMethods].filter(name => !refInstanceMethods.has(name));
+      const missingInstance = [...refInstanceMethods].filter((name) => !currInstanceMethods.has(name));
+      const extraInstance = [...currInstanceMethods].filter((name) => !refInstanceMethods.has(name));
 
       if (missingInstance.length || extraInstance.length) {
         inconsistencies.push({
           builds: [reference.buildName, current.buildName],
           type: 'instance methods',
           missing: missingInstance,
-          extra: extraInstance
+          extra: extraInstance,
         });
       }
     }
@@ -386,7 +391,7 @@ export class ReportGenerator {
     return {
       consistent: inconsistencies.length === 0 && errors.length === 0,
       errors,
-      inconsistencies
+      inconsistencies,
     };
-  }
-}
+  },
+};

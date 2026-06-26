@@ -8,10 +8,10 @@ import '../platform/browser/crypto-polyfill.js';
 // To guarantee availability on globalThis in all environments (including AMD paths),
 // we perform an explicit, idempotent assignment here.
 if (typeof globalThis !== 'undefined' && !globalThis.OptaveJavaScriptSDK) {
-	try {
-		// Direct constructor reference for single-version policy
-		globalThis.OptaveJavaScriptSDK = OptaveJavaScriptSDK;
-	} catch { /* noop – defensive */ }
+  try {
+    // Direct constructor reference for single-version policy
+    globalThis.OptaveJavaScriptSDK = OptaveJavaScriptSDK;
+  } catch { /* noop – defensive */ }
 }
 
 // Export default for webpack UMD library.export: 'default'

@@ -13,13 +13,11 @@
 // For UMD builds, the SDK should be available as a global variable when included via script tag
 // HTML: <script src="dist/browser.umd.js"></script>
 
-(function() {
-  'use strict';
-
+(function () {
   // Check if OptaveJavaScriptSDK is available globally (script tag usage)
-  var OptaveJavaScriptSDK = (typeof globalThis !== 'undefined' && globalThis.OptaveJavaScriptSDK) ||
-                            (typeof window !== 'undefined' && window.OptaveJavaScriptSDK) ||
-                            (typeof global !== 'undefined' && global.OptaveJavaScriptSDK);
+  let OptaveJavaScriptSDK = (typeof globalThis !== 'undefined' && globalThis.OptaveJavaScriptSDK)
+                            || (typeof window !== 'undefined' && window.OptaveJavaScriptSDK)
+                            || (typeof global !== 'undefined' && global.OptaveJavaScriptSDK);
 
   // If not available globally, try to load it (for Node.js testing)
   if (!OptaveJavaScriptSDK && typeof require !== 'undefined') {
@@ -39,103 +37,101 @@
    * Browser UMD Configuration
    * Compatible with older browsers and module systems
    */
-  var optaveClient = new OptaveJavaScriptSDK({
+  const optaveClient = new OptaveJavaScriptSDK({
     websocketUrl: (window.OPTAVE_CONFIG && window.OPTAVE_CONFIG.websocketUrl),
 
     authTransport: 'subprotocol',
 
-    tokenProvider: function() {
+    tokenProvider() {
       return fetch('/api/optave/ws-ticket', {
         method: 'POST',
         credentials: 'include',
         headers: {
-          'Content-Type': 'application/json'
-        }
+          'Content-Type': 'application/json',
+        },
       })
-      .then(function(response) {
-        if (!response.ok) {
-          throw new Error('Failed to get token: ' + response.status + ' ' + response.statusText);
-        }
-        return response.json();
-      })
-      .then(function(data) {
-        return data.token;
-      })
-      .catch(function(error) {
-        console.error('Token provider failed:', error);
-        throw error;
-      });
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Failed to get token: ${response.status} ${response.statusText}`);
+          }
+          return response.json();
+        })
+        .then((data) => data.token)
+        .catch((error) => {
+          console.error('Token provider failed:', error);
+          throw error;
+        });
     },
 
-    strictValidation: false // Browser UMD typically used in production
+    strictValidation: false, // Browser UMD typically used in production
   });
 
+  // Helper function for generating IDs (simplified for UMD)
+  function generateId() {
+    return `umd-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  // Test function
+  function sendTestMessage() {
+    const threadId = `browser-umd-thread-${generateId()}`;
+
+    optaveClient.interaction({
+      request: {
+        connections: {
+          threadId,
+        },
+        scope: {
+          conversations: [{
+            conversationId: `conv-${Date.now()}`,
+            participants: [{
+              participantId: 'user_1',
+              role: 'user',
+              displayName: 'Browser UMD User',
+            }],
+            messages: [{
+              participantId: 'user_1',
+              content: 'Test message from Browser UMD build',
+              timestamp: new Date().toISOString(),
+            }],
+            metadata: {},
+          }],
+        },
+      },
+    });
+  }
+
   // Event handlers using traditional function syntax
-  optaveClient.on('open', function() {
+  optaveClient.on('open', () => {
     console.log('✅ Browser UMD: WebSocket connection established');
     sendTestMessage();
   });
 
-  optaveClient.on('message', function(payload) {
+  optaveClient.on('message', (payload) => {
     try {
-      var message = JSON.parse(payload);
+      const message = JSON.parse(payload);
       console.log('📨 Browser UMD: Received message:', {
         action: message.headers && message.headers.action,
-        correlationId: message.headers && message.headers.correlationId
+        correlationId: message.headers && message.headers.correlationId,
       });
     } catch (error) {
       console.error('Browser UMD: Failed to parse message:', error);
     }
   });
 
-  optaveClient.on('error', function(error) {
+  optaveClient.on('error', (error) => {
     console.error('❌ Browser UMD: SDK error:', {
       category: error.category,
       code: error.code,
-      message: error.message
+      message: error.message,
     });
   });
 
-  optaveClient.on('close', function(event) {
+  optaveClient.on('close', (event) => {
     console.log('🔌 Browser UMD: Connection closed:', {
       code: event.code,
-      reason: event.reason
+      reason: event.reason,
     });
   });
-
-  // Helper function for generating IDs (simplified for UMD)
-  function generateId() {
-    return 'umd-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
-  }
-
-  // Test function
-  function sendTestMessage() {
-    var threadId = 'browser-umd-thread-' + generateId();
-
-    optaveClient.interaction({
-      request: {
-        connections: {
-          threadId: threadId
-        },
-        scope: {
-          conversations: [{
-            conversationId: 'conv-' + Date.now(),
-            participants: [{
-              participantId: 'user_1',
-              role: 'user',
-              displayName: 'Browser UMD User'
-            }],
-            messages: [{
-              participantId: 'user_1',
-              content: 'Test message from Browser UMD build',
-              timestamp: new Date().toISOString()
-            }],
-            metadata: {}
-          }]
-        }
-      }
-    });
-  }
 
   // Connect function
   function connect() {
@@ -161,7 +157,7 @@
     } else if (document.addEventListener) {
       document.addEventListener('DOMContentLoaded', callback);
     } else if (document.attachEvent) {
-      document.attachEvent('onreadystatechange', function() {
+      document.attachEvent('onreadystatechange', () => {
         if (document.readyState === 'complete') {
           callback();
         }
@@ -169,11 +165,11 @@
     }
   }
 
-  onDocumentReady(function() {
+  onDocumentReady(() => {
     console.log('🚀 Browser UMD integration ready');
 
     // Set up UI event handlers
-    var connectButton = document.getElementById('connect-umd');
+    const connectButton = document.getElementById('connect-umd');
     if (connectButton) {
       if (connectButton.addEventListener) {
         connectButton.addEventListener('click', connect);
@@ -182,7 +178,7 @@
       }
     }
 
-    var disconnectButton = document.getElementById('disconnect-umd');
+    const disconnectButton = document.getElementById('disconnect-umd');
     if (disconnectButton) {
       if (disconnectButton.addEventListener) {
         disconnectButton.addEventListener('click', cleanup);
@@ -203,11 +199,10 @@
   // Export to global scope for external access
   window.OptaveBrowserUMDIntegration = {
     client: optaveClient,
-    connect: connect,
-    cleanup: cleanup
+    connect,
+    cleanup,
   };
-
-})();
+}());
 
 /**
  * Browser UMD Integration Notes:

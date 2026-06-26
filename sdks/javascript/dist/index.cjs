@@ -31,43 +31,54 @@ module.exports = __toCommonJS(index_exports);
 
 // generated/connection-config.ts
 var DEFAULT_CONFIG = {
-  websocketUrl: "wss://{wsEnv}.oco.optave.tech/",
-  authUrl: "https://{authEnv}.oco.optave.tech/auth/oauth2",
-  // Base URL - SDK will append /token
-  supportedAuthTransports: ["subprotocol", "query", "oauth2"]
+  websocketUrl: "wss://{wsEnv}.{baseDomain}/",
+  authUrl: "https://{authEnv}.{baseDomain}/auth/oauth2",
+  supportedAuthTransports: ["subprotocol", "query"]
 };
-var OAUTH2_TOKEN_URL = DEFAULT_CONFIG.authUrl;
-
-// runtime/core/index.ts
-var createDefaultConfig = () => ({
-  websocketUrl: "wss://default.oco.optave.tech/",
-  authUrl: "https://default.oco.optave.tech/auth/oauth2/",
-  supportedAuthTransports: ["subprotocol", "query"],
-  OptaveTraceChatSessionId: void 0
-});
-var DEFAULT_CONFIG2 = createDefaultConfig();
 var SERVER_ENVIRONMENTS = {
   websocket: {
     wsEnv: {
-      default: "default",
-      examples: ["default", "staging", "production"]
+      default: "ws-incubator",
+      examples: ["ws-incubator", "ws-sandbox", "ws-prod"]
+    },
+    baseDomain: {
+      default: "oco.optave.tech",
+      examples: ["oco.optave.tech"]
     }
   },
   auth: {
     authEnv: {
-      default: "default",
-      examples: ["default", "staging", "production"]
+      default: "incubator",
+      examples: ["incubator", "sandbox", "prod"]
+    },
+    baseDomain: {
+      default: "oco.optave.tech",
+      examples: ["oco.optave.tech"]
     }
   }
 };
-function buildWebSocketUrl(environment) {
-  const env = environment || "default";
-  return `wss://${env}.oco.optave.tech/`;
+function buildWebSocketUrl(wsEnv = SERVER_ENVIRONMENTS.websocket.wsEnv?.default, baseDomain = SERVER_ENVIRONMENTS.websocket.baseDomain?.default) {
+  let url = DEFAULT_CONFIG.websocketUrl;
+  url = url.replace("{wsEnv}", wsEnv);
+  url = url.replace("{baseDomain}", baseDomain);
+  return url;
 }
-function buildAuthUrl(environment) {
-  const env = environment || "default";
-  return `https://${env}.oco.optave.tech/auth/oauth2/`;
+function buildAuthUrl(authEnv = SERVER_ENVIRONMENTS.auth.authEnv?.default, baseDomain = SERVER_ENVIRONMENTS.auth.baseDomain?.default) {
+  let url = DEFAULT_CONFIG.authUrl;
+  url = url.replace("{authEnv}", authEnv);
+  url = url.replace("{baseDomain}", baseDomain);
+  return url;
 }
+var OAUTH2_TOKEN_URL = buildAuthUrl();
+
+// runtime/core/index.ts
+var createDefaultConfig = () => ({
+  websocketUrl: buildWebSocketUrl(),
+  authUrl: buildAuthUrl(),
+  supportedAuthTransports: ["subprotocol", "query"],
+  OptaveTraceChatSessionId: void 0
+});
+var DEFAULT_CONFIG2 = createDefaultConfig();
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   DEFAULT_CONFIG,
