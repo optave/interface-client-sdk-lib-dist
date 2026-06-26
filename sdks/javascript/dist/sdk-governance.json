@@ -1,9 +1,9 @@
 {
   "metadata": {
     "version": "1.0.0",
-    "generatedAt": "2025-10-16T09:18:53.596Z",
-    "sdkVersion": "3.2.3",
-    "nodeVersion": "v22.20.0"
+    "generatedAt": "2026-06-26T21:58:54.958Z",
+    "sdkVersion": "3.3.1",
+    "nodeVersion": "v22.23.0"
   },
   "buildTargets": [
     {
@@ -15,11 +15,11 @@
       "path": "dist/browser.mjs",
       "exists": true,
       "size": {
-        "raw": 47826,
-        "gzipped": 14096
+        "raw": 47970,
+        "gzipped": 14049
       },
-      "hash": "243837707bb78b1e0c53145032f35a8e3a5318129801638f393bf0558ac61a3c",
-      "exportMethodCount": 14
+      "hash": "d5a671bd99c3153f0a3634fbc41f967c3bb499ff8198b1bfc211bff1e9e51681",
+      "exportMethodCount": 13
     },
     {
       "name": "server-esm",
@@ -30,10 +30,10 @@
       "path": "dist/server.mjs",
       "exists": true,
       "size": {
-        "raw": 167918,
-        "gzipped": 25580
+        "raw": 168623,
+        "gzipped": 25756
       },
-      "hash": "e25cb391a271991664fbec7570b6e73bd0dfe1d823a7bcf6648d24885eec335d",
+      "hash": "9a23301f223000d5b8523a2fedf8d79f0d417869c6ef47c669dbe3b6a90f04f4",
       "exportMethodCount": 58
     },
     {
@@ -45,10 +45,10 @@
       "path": "dist/browser.umd.js",
       "exists": true,
       "size": {
-        "raw": 56425,
-        "gzipped": 16305
+        "raw": 56424,
+        "gzipped": 16244
       },
-      "hash": "a2b77f7188dfacd0884d3e10b2aac4867f4383b09361b4b3dc682ba5952389b4",
+      "hash": "feb2ba18f5857747a359aa84d8dd81a3426b0609e0c2b62f7c398b074ffdfbcb",
       "exportMethodCount": 19
     },
     {
@@ -60,11 +60,11 @@
       "path": "dist/server.umd.js",
       "exists": true,
       "size": {
-        "raw": 57003,
-        "gzipped": 16424
+        "raw": 51668,
+        "gzipped": 14711
       },
-      "hash": "6824367d3d65920a9085b814b93ba17a00a67de6c055bd8a8b28b3bc757e3a0a",
-      "exportMethodCount": 19
+      "hash": "3f79ef7e05c466d5393c6941094d14338277e03a60451ca96edb24db6286c462",
+      "exportMethodCount": 18
     },
     {
       "name": "typescript-definitions",
@@ -75,18 +75,18 @@
       "path": "dist/index.d.ts",
       "exists": true,
       "size": {
-        "raw": 3464,
-        "gzipped": 1078
+        "raw": 3633,
+        "gzipped": 1083
       },
-      "hash": "0818b682447228a97d80aa3ac50fa3d6e7f546734745f91549c91dc1dd58939e",
+      "hash": "74d044f227d89ec4b9906703707aaf2c3055d8bb0d4440e412f43ae9b9f8b015",
       "exportMethodCount": 0
     }
   ],
   "summary": {
     "totalTargets": 5,
     "totalSize": {
-      "raw": 332636,
-      "gzipped": 73483
+      "raw": 328318,
+      "gzipped": 71843
     },
     "formats": [
       "ESM",
@@ -100,11 +100,11 @@
     ]
   },
   "governance": {
-    "validatorVersion": "3.2.3",
-    "buildTimestamp": "2025-10-16T09:18:53.596Z",
+    "validatorVersion": null,
+    "buildTimestamp": "2026-06-26T21:58:54.959Z",
     "integrity": {
       "allTargetsPresent": true,
-      "totalExportMethods": 110
+      "totalExportMethods": 108
     }
   }
 }

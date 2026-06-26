@@ -11,17 +11,17 @@
  * @enum {string}
  */
 export const BUILD_TARGETS = {
-    /** Browser ESM build (browser.mjs) - for modern ES modules in browsers */
-    BROWSER_ESM: 'browser-esm',
+  /** Browser ESM build (browser.mjs) - for modern ES modules in browsers */
+  BROWSER_ESM: 'browser-esm',
 
-    /** Server ESM build (server.mjs) - for Node.js ES modules */
-    SERVER_ESM: 'server-esm',
+  /** Server ESM build (server.mjs) - for Node.js ES modules */
+  SERVER_ESM: 'server-esm',
 
-    /** Browser UMD build (browser.umd.js) - for browsers with UMD wrapper */
-    BROWSER_UMD: 'browser-umd',
+  /** Browser UMD build (browser.umd.js) - for Salesforce/browsers with UMD wrapper */
+  BROWSER_UMD: 'browser-umd',
 
-    /** Server UMD build (server.umd.js) - for Salesforce/constrained environments */
-    SERVER_UMD: 'server-umd'
+  /** Server UMD build (server.umd.js) - for Node.js CommonJS environments with UMD wrapper */
+  SERVER_UMD: 'server-umd',
 };
 
 /**
@@ -30,8 +30,8 @@ export const BUILD_TARGETS = {
  * @readonly
  */
 export const LEGACY_BUILD_TARGET_MAP = {
-    'browser': BUILD_TARGETS.BROWSER_ESM,
-    'server': BUILD_TARGETS.SERVER_ESM
+  browser: BUILD_TARGETS.BROWSER_ESM,
+  server: BUILD_TARGETS.SERVER_ESM,
 };
 
 /**
@@ -39,100 +39,100 @@ export const LEGACY_BUILD_TARGET_MAP = {
  * @readonly
  */
 export const BUILD_TARGET_CATEGORIES = {
-    /** All browser-targeted builds (including server UMD which runs in browser environments like Salesforce) */
-    BROWSER: [BUILD_TARGETS.BROWSER_ESM, BUILD_TARGETS.BROWSER_UMD, BUILD_TARGETS.SERVER_UMD],
+  /** All browser-targeted builds */
+  BROWSER: [BUILD_TARGETS.BROWSER_ESM, BUILD_TARGETS.BROWSER_UMD],
 
-    /** All server-targeted builds (only server ESM runs in pure Node.js environments) */
-    SERVER: [BUILD_TARGETS.SERVER_ESM],
+  /** All server-targeted builds (Node.js environments) */
+  SERVER: [BUILD_TARGETS.SERVER_ESM, BUILD_TARGETS.SERVER_UMD],
 
-    /** All UMD builds */
-    UMD: [BUILD_TARGETS.BROWSER_UMD, BUILD_TARGETS.SERVER_UMD],
+  /** All UMD builds */
+  UMD: [BUILD_TARGETS.BROWSER_UMD, BUILD_TARGETS.SERVER_UMD],
 
-    /** All ESM builds */
-    ESM: [BUILD_TARGETS.BROWSER_ESM, BUILD_TARGETS.SERVER_ESM]
+  /** All ESM builds */
+  ESM: [BUILD_TARGETS.BROWSER_ESM, BUILD_TARGETS.SERVER_ESM],
 };
 
 /**
  * Utility functions for build target operations
  */
 export const BuildTargetUtils = {
-    /**
+  /**
      * Check if a build target is valid
      * @param {string} target - The build target to validate
      * @returns {boolean} True if valid
      */
-    isValid(target) {
-        return Object.values(BUILD_TARGETS).includes(target) ||
-               Object.keys(LEGACY_BUILD_TARGET_MAP).includes(target);
-    },
+  isValid(target) {
+    return Object.values(BUILD_TARGETS).includes(target)
+               || Object.keys(LEGACY_BUILD_TARGET_MAP).includes(target);
+  },
 
-    /**
+  /**
      * Normalize a build target (handles legacy values)
      * @param {string} target - The build target to normalize
      * @returns {string} Normalized build target
      */
-    normalize(target) {
-        if (LEGACY_BUILD_TARGET_MAP[target]) {
-            return LEGACY_BUILD_TARGET_MAP[target];
-        }
-        return Object.values(BUILD_TARGETS).includes(target) ? target : 'unknown';
-    },
+  normalize(target) {
+    if (LEGACY_BUILD_TARGET_MAP[target]) {
+      return LEGACY_BUILD_TARGET_MAP[target];
+    }
+    return Object.values(BUILD_TARGETS).includes(target) ? target : 'unknown';
+  },
 
-    /**
+  /**
      * Check if build target is browser-focused
      * @param {string} target - The build target to check
      * @returns {boolean} True if browser build
      */
-    isBrowser(target) {
-        const normalized = this.normalize(target);
-        return BUILD_TARGET_CATEGORIES.BROWSER.includes(normalized);
-    },
+  isBrowser(target) {
+    const normalized = this.normalize(target);
+    return BUILD_TARGET_CATEGORIES.BROWSER.includes(normalized);
+  },
 
-    /**
+  /**
      * Check if build target is server-focused
      * @param {string} target - The build target to check
      * @returns {boolean} True if server build
      */
-    isServer(target) {
-        const normalized = this.normalize(target);
-        return BUILD_TARGET_CATEGORIES.SERVER.includes(normalized);
-    },
+  isServer(target) {
+    const normalized = this.normalize(target);
+    return BUILD_TARGET_CATEGORIES.SERVER.includes(normalized);
+  },
 
-    /**
+  /**
      * Check if build target is UMD format
      * @param {string} target - The build target to check
      * @returns {boolean} True if UMD build
      */
-    isUMD(target) {
-        const normalized = this.normalize(target);
-        return BUILD_TARGET_CATEGORIES.UMD.includes(normalized);
-    },
+  isUMD(target) {
+    const normalized = this.normalize(target);
+    return BUILD_TARGET_CATEGORIES.UMD.includes(normalized);
+  },
 
-    /**
+  /**
      * Check if build target is ESM format
      * @param {string} target - The build target to check
      * @returns {boolean} True if ESM build
      */
-    isESM(target) {
-        const normalized = this.normalize(target);
-        return BUILD_TARGET_CATEGORIES.ESM.includes(normalized);
-    },
+  isESM(target) {
+    const normalized = this.normalize(target);
+    return BUILD_TARGET_CATEGORIES.ESM.includes(normalized);
+  },
 
-    /**
+  /**
      * Get build target info for debugging
      * @param {string} target - The build target to analyze
      * @returns {object} Build target information
      */
-    getInfo(target) {
-        const normalized = this.normalize(target);
-        return {
-            original: target,
-            normalized,
-            valid: this.isValid(target),
-            isBrowser: this.isBrowser(target),
-            isServer: this.isServer(target),
-            isUMD: this.isUMD(target),
-            isESM: this.isESM(target)
-        };
-    }
+  getInfo(target) {
+    const normalized = this.normalize(target);
+    return {
+      original: target,
+      normalized,
+      valid: this.isValid(target),
+      isBrowser: this.isBrowser(target),
+      isServer: this.isServer(target),
+      isUMD: this.isUMD(target),
+      isESM: this.isESM(target),
+    };
+  },
 };

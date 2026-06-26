@@ -98,11 +98,15 @@ export declare class OptaveJavaScriptSDK {
   elevate(params: any): Promise<any>;
   customerInteraction(params: any): Promise<any>;
   interaction(params: any): Promise<any>;
+  assistant(params: any): Promise<any>;
   reception(params: any): Promise<any>;
   summarize(params: any): Promise<any>;
   translate(params: any): Promise<any>;
   recommend(params: any): Promise<any>;
   insights(params: any): Promise<any>;
+
+  // Promise-based action methods (suffix Async)
+  assistantAsync(params: any, opts?: any): Promise<any>;
 
   // Connection management
   disconnect(): void;
