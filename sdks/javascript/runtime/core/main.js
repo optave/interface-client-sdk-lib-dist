@@ -12,7 +12,8 @@ import {
   validateMessageEnvelope as validateBrowserMessageEnvelope,
 } from '../platform/browser/validators.js';
 
-import CONSTANTS, {
+import {
+  CONSTANTS,
   SPEC_VERSION,
   SCHEMA_REF,
   ErrorCategory,
@@ -24,7 +25,7 @@ import CONSTANTS, {
 import { validateSDKConfig, setSmartDefaults } from '../validation/config-validator.js';
 import { BuildTargetUtils } from './build-targets.js';
 import { OptaveError, makeStructuredError } from './errors.js';
-import { loadNodeWebSocket } from '../platform/node/websocket-loader.js';
+import loadNodeWebSocket from '../platform/node/websocket-loader.js';
 import { enforceWebSocketScheme } from './security-guards.js';
 
 const SDK_VERSION = typeof __SDK_VERSION__ !== 'undefined' ? __SDK_VERSION__ : '0.0.0-dev';
@@ -35,7 +36,7 @@ const getBuildContext = () => {
   return {
     isBrowser: BuildTargetUtils.isBrowser(buildTarget),
     isServer: BuildTargetUtils.isServer(buildTarget),
-    buildTarget
+    buildTarget,
   };
 };
 
@@ -59,6 +60,7 @@ let warnedErrorStringOnce = false;
  */
 class OptaveJavaScriptSDK extends EventEmitter {
   options = {};
+
   wss = null;
 
   // The default payload. The payload provided by the user is merged "on top" of these objects
@@ -120,10 +122,10 @@ class OptaveJavaScriptSDK extends EventEmitter {
         ],
         links: [
           {
-            expires_at: '', //optional - e.g. "2025-08-06T00:00:00Z"
-            html: false, //optional
-            id: '', //optional
-            label: '', //optional - e.g. "Click here to pay"
+            expires_at: '', // optional - e.g. "2025-08-06T00:00:00Z"
+            html: false, // optional
+            id: '', // optional
+            label: '', // optional - e.g. "Click here to pay"
             type: '', // e.g., "payment_link", etc.
             url: '', // e.g. "https://checkout.stripe.com/pay/cs_test..."
           },
@@ -209,13 +211,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
     // Auto-detect CSP compliance mode based on build target
     if (this.options.cspSafe === undefined) {
       const context = getBuildContext();
-      // Only server-esm should use full AJV validation by default
-      // All other builds (browser-esm, browser-umd, server-umd) should use CSP-safe mode
+      // ONLY server-esm uses full AJV validation
+      // All other builds (browser-esm, browser-umd, server-umd) use CSP-safe mode
       if (context.buildTarget === 'server-esm' || context.buildTarget === 'server') {
         this.options.cspSafe = false; // Server ESM uses full AJV validation
-      } else if (context.buildTarget === 'server-umd' || context.buildTarget === 'browser-esm' ||
-                 context.buildTarget === 'browser-umd' || context.isBrowser || isBrowserEnv()) {
-        this.options.cspSafe = true; // All browser builds and server UMD use CSP-safe mode
+      } else if (context.buildTarget === 'browser-esm' || context.buildTarget === 'browser-umd' || context.buildTarget === 'server-umd' || context.isBrowser || isBrowserEnv()) {
+        this.options.cspSafe = true; // Browser builds and server-umd use CSP-safe mode
       }
       // If buildTarget is unknown/undefined, let user explicitly set cspSafe or use default undefined
     }
@@ -224,26 +225,21 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     // Handle validation errors - throw for errors, warn for warnings
     if (!validation.isValid) {
-      const errorMessages = validation.errors.map(e => e.message).join('; ');
+      const errorMessages = validation.errors.map((e) => e.message).join('; ');
       throw new Error(`[Optave SDK] Configuration errors: ${errorMessages}`);
     }
 
     // Log warnings using the configured logger
-    validation.warnings.forEach(warning => {
+    validation.warnings.forEach((warning) => {
       (this.options?.logger?.warn || console.warn)(`[Optave SDK] ${warning.message}`);
     });
 
     // WebSocket scheme validation for UMD/browser builds (Salesforce Locker compatibility)
     // SECURITY: This validation is critical for Salesforce Lightning security - must not be removed by tree-shaking
-    const buildTarget =
-      typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
-    try {
-      // Use canonical security guard - single source of truth for WebSocket validation
-      enforceWebSocketScheme(this.options.websocketUrl, buildTarget, this.options);
-    } catch (securityError) {
-      // Re-throw security errors immediately - this prevents minification from removing the try/catch
-      throw securityError;
-    }
+    const buildTarget = typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
+    // Use canonical security guard - single source of truth for WebSocket validation.
+    // Any thrown security error propagates to the caller (no try/catch needed - it would only rethrow).
+    enforceWebSocketScheme(this.options.websocketUrl, buildTarget, this.options);
 
     // Initialize WebSocket implementation
     // Use build-aware WebSocket detection to avoid window references in server builds
@@ -252,8 +248,8 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     if (!this.WebSocketImpl && context.isBrowser) {
       // Browser builds: check global WebSocket then window.WebSocket
-      this.WebSocketImpl = (typeof WebSocket !== 'undefined' ? WebSocket : undefined) ||
-                          (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : undefined);
+      this.WebSocketImpl = (typeof WebSocket !== 'undefined' ? WebSocket : undefined)
+                          || (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : undefined);
     } else if (!this.WebSocketImpl && context.isServer) {
       // Server builds: only check global WebSocket, no window references
       this.WebSocketImpl = typeof WebSocket !== 'undefined' ? WebSocket : undefined;
@@ -268,8 +264,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     // Deprecation tracking
     this._deprecatedKeys = new Set();
-    this._silenceDeprecations =
-      typeof process !== 'undefined' && process?.env?.OPTAVE_SDK_SILENCE_DEPRECATIONS === '1';
+    this._silenceDeprecations = typeof process !== 'undefined' && process?.env?.OPTAVE_SDK_SILENCE_DEPRECATIONS === '1';
 
     // Set up CSP-safe validation functions
     if (this.options.cspSafe) {
@@ -291,8 +286,8 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     if (!this.WebSocketImpl && context.isBrowser) {
       // Browser builds: check global WebSocket then window.WebSocket
-      this.WebSocketImpl = (typeof WebSocket !== 'undefined' ? WebSocket : undefined) ||
-                          (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : undefined);
+      this.WebSocketImpl = (typeof WebSocket !== 'undefined' ? WebSocket : undefined)
+                          || (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : undefined);
     } else if (!this.WebSocketImpl && context.isServer) {
       // Server builds: only check global WebSocket, no window references
       this.WebSocketImpl = typeof WebSocket !== 'undefined' ? WebSocket : undefined;
@@ -324,10 +319,10 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     // For fallback compatibility in dev environments, check browser globals
     if (context.buildTarget === 'unknown' && (
-      typeof window !== 'undefined' ||
-      typeof document !== 'undefined' ||
-      typeof navigator !== 'undefined' ||
-      typeof location !== 'undefined'
+      typeof window !== 'undefined'
+      || typeof document !== 'undefined'
+      || typeof navigator !== 'undefined'
+      || typeof globalThis.location !== 'undefined'
     )) {
       return null;
     }
@@ -338,19 +333,22 @@ class OptaveJavaScriptSDK extends EventEmitter {
     }
 
     // Use static import instead of dynamic import for UMD builds
-    return await loadNodeWebSocket();
+    return loadNodeWebSocket();
   }
 
   // Public static helpers for consumers (optional export pattern)
   static getSdkVersion() {
     return SDK_VERSION;
   }
+
   static getSpecVersion() {
     return SPEC_VERSION;
   }
+
   static getSchemaRef() {
     return SCHEMA_REF;
   }
+
   static get CONSTANTS() {
     return CONSTANTS;
   }
@@ -359,6 +357,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
   static get LegacyEvents() {
     return LegacyEvents;
   }
+
   static get InboundEvents() {
     return InboundEvents;
   }
@@ -405,12 +404,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
           errors.push('request.connections.parentId is required for adjust');
         }
         if (
-          !params.request?.scope?.conversations ||
-          !Array.isArray(params.request.scope.conversations) ||
-          params.request.scope.conversations.length === 0
+          !params.request?.scope?.conversations
+          || !Array.isArray(params.request.scope.conversations)
+          || params.request.scope.conversations.length === 0
         ) {
           errors.push(
-            'request.scope.conversations is required for adjust and must be a non-empty array'
+            'request.scope.conversations is required for adjust and must be a non-empty array',
           );
         }
         break;
@@ -423,12 +422,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
           errors.push('request.connections.parentId is required for elevate');
         }
         if (
-          !params.request?.scope?.conversations ||
-          !Array.isArray(params.request.scope.conversations) ||
-          params.request.scope.conversations.length === 0
+          !params.request?.scope?.conversations
+          || !Array.isArray(params.request.scope.conversations)
+          || params.request.scope.conversations.length === 0
         ) {
           errors.push(
-            'request.scope.conversations is required for elevate and must be a non-empty array'
+            'request.scope.conversations is required for elevate and must be a non-empty array',
           );
         }
         break;
@@ -437,33 +436,33 @@ class OptaveJavaScriptSDK extends EventEmitter {
       case 'summarize':
       case 'insights':
         if (
-          !params.request?.scope?.conversations ||
-          !Array.isArray(params.request.scope.conversations) ||
-          params.request.scope.conversations.length === 0
+          !params.request?.scope?.conversations
+          || !Array.isArray(params.request.scope.conversations)
+          || params.request.scope.conversations.length === 0
         ) {
           errors.push(
-            `request.scope.conversations is required for ${action} and must be a non-empty array`
+            `request.scope.conversations is required for ${action} and must be a non-empty array`,
           );
         }
         break;
 
       case 'recommend':
         if (
-          !params.request?.resources?.offers ||
-          !Array.isArray(params.request.resources.offers) ||
-          params.request.resources.offers.length === 0
+          !params.request?.resources?.offers
+          || !Array.isArray(params.request.resources.offers)
+          || params.request.resources.offers.length === 0
         ) {
           errors.push(
-            'request.resources.offers is required for recommend and must be a non-empty array'
+            'request.resources.offers is required for recommend and must be a non-empty array',
           );
         }
         if (
-          !params.request?.scope?.conversations ||
-          !Array.isArray(params.request.scope.conversations) ||
-          params.request.scope.conversations.length === 0
+          !params.request?.scope?.conversations
+          || !Array.isArray(params.request.scope.conversations)
+          || params.request.scope.conversations.length === 0
         ) {
           errors.push(
-            'request.scope.conversations is required for recommend and must be a non-empty array'
+            'request.scope.conversations is required for recommend and must be a non-empty array',
           );
         }
         break;
@@ -471,13 +470,14 @@ class OptaveJavaScriptSDK extends EventEmitter {
       case 'customerinteraction': // legacy lowercase for backward compatibility
       case 'customerInteraction': // current camelCase
       case 'interaction':
+      case 'assistant':
         if (
-          !params.request?.scope?.conversations ||
-          !Array.isArray(params.request.scope.conversations) ||
-          params.request.scope.conversations.length === 0
+          !params.request?.scope?.conversations
+          || !Array.isArray(params.request.scope.conversations)
+          || params.request.scope.conversations.length === 0
         ) {
           errors.push(
-            `request.scope.conversations is required for ${action} and must be a non-empty array`
+            `request.scope.conversations is required for ${action} and must be a non-empty array`,
           );
         }
         break;
@@ -493,7 +493,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
     return {
       isValid: errors.length === 0,
-      errors: errors,
+      errors,
     };
   }
 
@@ -501,19 +501,18 @@ class OptaveJavaScriptSDK extends EventEmitter {
     // Browser-targeted builds should not use client credentials for security
     // Server builds (ESM and UMD) can authenticate with client credentials
     // Use the SDK's own build flags rather than environment variables for accuracy
-    const buildTarget =
-      typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
+    const buildTarget = typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
     const isBrowserTargetedBuild = BuildTargetUtils.isBrowser(buildTarget);
 
     if (isBrowserTargetedBuild) {
       this.handleError(
         ErrorCategory.AUTHENTICATION,
         'UNSUPPORTED_IN_BROWSER',
-        'authenticate() is not available in browsers. Use options.tokenProvider() to obtain a short-lived WebSocket token from your backend.'
+        'authenticate() is not available in browsers. Use options.tokenProvider() to obtain a short-lived WebSocket token from your backend.',
       );
       return null;
     }
-    let params = {
+    const params = {
       grant_type: 'client_credentials',
     };
 
@@ -521,7 +520,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
       this.handleError(
         ErrorCategory.AUTHENTICATION,
         'INVALID_AUTHENTICATION_URL',
-        'Empty or invalid authentication URL'
+        'Empty or invalid authentication URL',
       );
       return null;
     }
@@ -530,7 +529,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
       this.handleError(
         ErrorCategory.AUTHENTICATION,
         'INVALID_CLIENT_ID',
-        'Empty or invalid client ID'
+        'Empty or invalid client ID',
       );
       return null;
     }
@@ -547,7 +546,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     // without needing to remember the /token suffix
     let authUrl = this.options.authenticationUrl;
     if (!authUrl.endsWith('/token')) {
-      authUrl = authUrl.endsWith('/') ? authUrl + 'token' : authUrl + '/token';
+      authUrl = authUrl.endsWith('/') ? `${authUrl}token` : `${authUrl}/token`;
     }
 
     const url = `${authUrl}?${paramsString}`;
@@ -565,7 +564,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         ErrorCategory.AUTHENTICATION,
         'INVALID_AUTHENTICATION_RESPONSE',
         this.formatAuthenticationError(response, responseJson.error, 'token endpoint').message,
-        responseJson.error
+        responseJson.error,
       );
       return null;
     }
@@ -576,7 +575,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
   async openConnection(bearerToken) {
     if (!this.options.websocketUrl) {
       (this.options?.logger?.error || console.error)(
-        '[Optave SDK] openConnection aborted: missing websocketUrl'
+        '[Optave SDK] openConnection aborted: missing websocketUrl',
       );
       this.handleError(
         ErrorCategory.WEBSOCKET,
@@ -584,9 +583,9 @@ class OptaveJavaScriptSDK extends EventEmitter {
         this.formatWebSocketError(new Error('Invalid WebSocket URL configuration'), {
           url: this.options.websocketUrl,
         }).message,
-        this.options.websocketUrl
+        this.options.websocketUrl,
       );
-      return;
+      return undefined;
     }
 
     const getToken = async () => {
@@ -599,7 +598,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
             ErrorCategory.AUTHENTICATION,
             'TOKEN_PROVIDER_FAILED',
             this.formatTokenProviderError(e).message,
-            e
+            e,
           );
           return null;
         }
@@ -618,18 +617,18 @@ class OptaveJavaScriptSDK extends EventEmitter {
         'NO_WEBSOCKET_IMPL',
         this.formatWebSocketError(new Error('No WebSocket implementation available'), {
           environment: typeof window !== 'undefined' ? 'browser' : 'node',
-        }).message
+        }).message,
       );
-      return;
+      return undefined;
     }
 
     if (!token && this.options.authRequired !== false) {
       this.handleError(
         ErrorCategory.AUTHENTICATION,
         'MISSING_TOKEN',
-        'No WebSocket token available. Provide options.tokenProvider() or set options.tokenUrl.'
+        'No WebSocket token available. Provide options.tokenProvider() or set options.tokenUrl.',
       );
-      return;
+      return undefined;
     }
 
     const qp = new URLSearchParams();
@@ -643,7 +642,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
           qp.toString()
             ? `${this.options.websocketUrl}?${qp.toString()}`
             : this.options.websocketUrl,
-          protocols
+          protocols,
         );
       } else {
         // Fallback: token in query string (avoid if possible)
@@ -656,27 +655,27 @@ class OptaveJavaScriptSDK extends EventEmitter {
         this.wss = new this.WebSocketImpl(
           qp.toString()
             ? `${this.options.websocketUrl}?${qp.toString()}`
-            : this.options.websocketUrl
+            : this.options.websocketUrl,
         );
         if (token) {
           this._warnOnce(
             '_warnedQueryToken',
-            '[Optave SDK] Passing auth token in WebSocket URL query is discouraged. Prefer authTransport="subprotocol".'
+            '[Optave SDK] Passing auth token in WebSocket URL query is discouraged. Prefer authTransport="subprotocol".',
           );
         }
       }
     } catch (error) {
       (this.options?.logger?.error || console.error)(
         '[Optave SDK] WebSocket constructor threw',
-        error
+        error,
       );
       this.handleError(
         ErrorCategory.WEBSOCKET,
         'WEBSOCKET_ERROR',
         this.formatWebSocketError(error, { url: this.options.websocketUrl }).message,
-        error
+        error,
       );
-      return;
+      return undefined;
     }
     // Return a promise that resolves when the connection is established
     return new Promise((resolve, reject) => {
@@ -710,25 +709,25 @@ class OptaveJavaScriptSDK extends EventEmitter {
         }
 
         this.handleError(ErrorCategory.WEBSOCKET, 'CONNECTION_TIMEOUT', errorMessage);
-        reject({
+        reject(new OptaveError({
           category: ErrorCategory.WEBSOCKET,
           code: 'CONNECTION_TIMEOUT',
           message: errorMessage,
           details: null,
-        });
+        }));
       }, this.options.connectionTimeoutMs || 30000);
 
-      this.wss.onopen = event => {
+      this.wss.onopen = (event) => {
         clearTimeout(connectionTimeout);
         this.emit('open', event);
         resolve(event);
       };
 
-      this.wss.onmessage = event => {
+      this.wss.onmessage = (event) => {
         this._handleInbound(event.data);
       };
 
-      this.wss.onclose = event => {
+      this.wss.onclose = (event) => {
         clearTimeout(connectionTimeout);
         this.emit('close', event);
         //
@@ -737,7 +736,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         // The _handled flag ensures promises are only resolved/rejected once
         //
         // Reject all pending promises when connection closes
-        for (const [correlationId, entry] of this._pending.entries()) {
+        Array.from(this._pending.entries()).forEach(([correlationId, entry]) => {
           if (entry.timer) {
             clearTimeout(entry.timer);
           }
@@ -750,12 +749,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
             details: { code: event.code, reason: event.reason, correlationId },
             correlationId,
           });
-        }
+        });
         this._pending.clear();
         this.wss = null;
       };
 
-      this.wss.onerror = event => {
+      this.wss.onerror = (event) => {
         clearTimeout(connectionTimeout);
         //
         // CRITICAL: Enhanced error message handling and race condition prevention
@@ -765,11 +764,10 @@ class OptaveJavaScriptSDK extends EventEmitter {
         // 3. Double promise resolution/rejection bugs
         //
         // Create error object - handle both native events and Error objects
-        const errorMessage =
-          event.message ||
-          (event instanceof Error ? event.message : null) ||
-          (typeof event === 'object' && event.error && event.error.message) ||
-          'WebSocket connection failed';
+        const errorMessage = event.message
+          || (event instanceof Error ? event.message : null)
+          || (typeof event === 'object' && event.error && event.error.message)
+          || 'WebSocket connection failed';
 
         const errObj = {
           category: ErrorCategory.WEBSOCKET,
@@ -779,7 +777,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         };
 
         // Reject all pending promises when WebSocket error occurs
-        for (const [correlationId, entry] of this._pending.entries()) {
+        Array.from(this._pending.entries()).forEach(([correlationId, entry]) => {
           if (entry.timer) {
             clearTimeout(entry.timer);
           }
@@ -790,7 +788,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
             details: { ...errObj.details, correlationId },
             correlationId,
           });
-        }
+        });
         this._pending.clear();
 
         // Emit error event for general error handling
@@ -845,14 +843,13 @@ class OptaveJavaScriptSDK extends EventEmitter {
           ErrorCategory.VALIDATION,
           'INBOUND_ENVELOPE_SCHEMA_MISMATCH',
           this.formatValidationErrorMessage(vr.errors, 'Inbound envelope validation failed'),
-          vr.errors
+          vr.errors,
         );
       }
     }
 
     if (isError) {
-      const correlationId =
-        (parsed?.headers && parsed.headers.correlationId) || parsed?.correlationId || null;
+      const correlationId = (parsed?.headers && parsed.headers.correlationId) || parsed?.correlationId || null;
       const errObj = {
         category: ErrorCategory.ORCHESTRATOR,
         code: parsed?.error?.code || 'REMOTE_ERROR',
@@ -893,7 +890,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     if (!warnedMessageEventOnce) {
       warnedMessageEventOnce = true;
       (this.options?.logger?.warn || console.warn)(
-        '[optave-sdk][deprecation] The "message" event will be deprecated. Please also listen to "superpower.response".'
+        '[optave-sdk][deprecation] The "message" event will be deprecated. Please also listen to "superpower.response".',
       );
     }
 
@@ -914,7 +911,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     }
   }
 
-  _emitError(errObj, action = null) {
+  _emitError(errObj, _action = null) {
     if (!errObj.timestamp) {
       errObj.timestamp = new Date().toISOString();
     }
@@ -926,7 +923,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     if (!warnedErrorStringOnce) {
       warnedErrorStringOnce = true;
       (this.options?.logger?.warn || console.warn)(
-        '[optave-sdk][deprecation] The "error" (string payload) is deprecated. Please also listen to "superpower.error" for a structured error object.'
+        '[optave-sdk][deprecation] The "error" (string payload) is deprecated. Please also listen to "superpower.error" for a structured error object.',
       );
     }
 
@@ -958,12 +955,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
     }
 
     // Use more reliable object detection that works across webpack contexts
-    const isObject = obj => obj !== null && typeof obj === 'object' && !Array.isArray(obj);
+    const isObject = (obj) => obj !== null && typeof obj === 'object' && !Array.isArray(obj);
 
     if (isObject(target) && isObject(source)) {
       const result = { ...target }; // Start with all target keys
       // Process all source keys, merging or overriding
-      for (let key in source) {
+      Object.keys(source).forEach((key) => {
         if (key in target) {
           // Recursively merge or replace values
           result[key] = this.selectiveDeepMerge(target[key], source[key]);
@@ -971,7 +968,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
           // Add new keys from source that don't exist in target
           result[key] = source[key];
         }
-      }
+      });
       return result;
     }
 
@@ -990,11 +987,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
   openConnectionAsync(bearerToken) {
     return new Promise((resolve, reject) => {
-      const onOpen = e => {
+      let onErr;
+      const onOpen = (e) => {
         this.off('error', onErr);
         resolve(e);
       };
-      const onErr = e => {
+      onErr = (e) => {
         this.off('open', onOpen);
         reject(e);
       };
@@ -1005,12 +1003,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
   }
 
   buildPayload(requestType, action, params) {
-    let payload = this.selectiveDeepMerge(OptaveJavaScriptSDK.defaultPayload, params);
+    const payload = this.selectiveDeepMerge(OptaveJavaScriptSDK.defaultPayload, params);
     // Legacy alias mapping (variation -> variant) with deprecation notice
     if (params?.request?.variation) {
       this.deprecate(
         'payload.request.variation',
-        "[Deprecation] 'request.variation' is deprecated; use 'request.attributes.variant'."
+        "[Deprecation] 'request.variation' is deprecated; use 'request.attributes.variant'.",
       );
       payload.request.attributes.variant = params.request.variation;
     }
@@ -1019,7 +1017,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
       payload.request.attributes.content = params.request.content;
       this.deprecate(
         'payload.request.content',
-        "[Deprecation] 'request.content' is deprecated; use 'request.attributes.content'."
+        "[Deprecation] 'request.content' is deprecated; use 'request.attributes.content'.",
       );
     }
 
@@ -1041,7 +1039,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     const correlationId = headerOverrides.correlationId || payload?.request?.requestId || uuidv7();
     const traceId = headerOverrides.traceId || uuidv7();
     const idempotencyKey = headerOverrides.idempotencyKey || uuidv7();
-    const timestamp = headerOverrides.timestamp; // user event time (overrideable)
+    const { timestamp } = headerOverrides; // user event time (overrideable)
     const issuedAt = now; // envelope build time
 
     const headers = {
@@ -1080,47 +1078,47 @@ class OptaveJavaScriptSDK extends EventEmitter {
     if (errors.length === 1) {
       const error = errors[0];
       const fieldPath = error.instancePath || '/';
-      const field =
-        fieldPath === '/' ? 'root object' : fieldPath.replace(/^\//, '').replace(/\//g, '.');
+      const field = fieldPath === '/' ? 'root object' : fieldPath.replace(/^\//, '').replace(/\//g, '.');
 
       if (error.keyword === 'required') {
         const missingField = error.params?.missingProperty || 'unknown field';
         // Handle case where instancePath already points to the missing property
-        const fullFieldPath =
-          field === 'root object'
-            ? missingField
-            : field.endsWith(missingField)
-            ? field
-            : field + '.' + missingField;
+        let fullFieldPath;
+        if (field === 'root object') {
+          fullFieldPath = missingField;
+        } else if (field.endsWith(missingField)) {
+          fullFieldPath = field;
+        } else {
+          fullFieldPath = `${field}.${missingField}`;
+        }
         return `${baseMessage}: ${
           field === 'root object' ? 'Required field' : 'Field'
         } '${fullFieldPath}' is missing`;
-      } else if (error.keyword === 'type') {
+      } if (error.keyword === 'type') {
         const expectedType = error.params?.type || 'unknown';
         return `${baseMessage}: Field '${field}' must be of type '${expectedType}'`;
-      } else if (error.keyword === 'additionalProperties') {
+      } if (error.keyword === 'additionalProperties') {
         const additionalProp = error.params?.additionalProperty || 'unknown';
         return `${baseMessage}: Field '${field}.${additionalProp}' is not allowed`;
-      } else if (error.keyword === 'enum') {
+      } if (error.keyword === 'enum') {
         const allowedValues = error.params?.allowedValues || [];
         const allowedStr = Array.isArray(allowedValues)
           ? allowedValues.join(', ')
           : 'unknown values';
         return `${baseMessage}: Field '${field}' must be one of: ${allowedStr}`;
-      } else {
-        return `${baseMessage}: ${error.message} at '${field}'`;
       }
+      return `${baseMessage}: ${error.message} at '${field}'`;
     }
 
     // If there are multiple errors, provide a summary with the most critical ones
-    const criticalErrors = errors.filter(e => e.keyword === 'required');
-    const typeErrors = errors.filter(e => e.keyword === 'type');
-    const otherErrors = errors.filter(e => e.keyword !== 'required' && e.keyword !== 'type');
+    const criticalErrors = errors.filter((e) => e.keyword === 'required');
+    const typeErrors = errors.filter((e) => e.keyword === 'type');
+    const otherErrors = errors.filter((e) => e.keyword !== 'required' && e.keyword !== 'type');
 
-    let summary = baseMessage + ':';
+    let summary = `${baseMessage}:`;
 
     if (criticalErrors.length > 0) {
-      const missingFields = criticalErrors.map(e => {
+      const missingFields = criticalErrors.map((e) => {
         const field = (e.instancePath || '/').replace(/^\//, '').replace(/\//g, '.');
         const missing = e.params?.missingProperty || 'unknown';
         return field === '' ? missing : `${field}.${missing}`;
@@ -1129,7 +1127,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     }
 
     if (typeErrors.length > 0) {
-      const typeIssues = typeErrors.slice(0, 3).map(e => {
+      const typeIssues = typeErrors.slice(0, 3).map((e) => {
         const field = (e.instancePath || '/').replace(/^\//, '').replace(/\//g, '.');
         const expectedType = e.params?.type || 'unknown';
         return `${field || 'root'} (expected ${expectedType})`;
@@ -1194,11 +1192,10 @@ class OptaveJavaScriptSDK extends EventEmitter {
     const suggestions = [];
 
     // Extract error details from different event types
-    const errorMessage =
-      errorEvent?.message ||
-      (errorEvent instanceof Error ? errorEvent.message : null) ||
-      (typeof errorEvent === 'object' && errorEvent.error && errorEvent.error.message) ||
-      null;
+    const errorMessage = errorEvent?.message
+      || (errorEvent instanceof Error ? errorEvent.message : null)
+      || (typeof errorEvent === 'object' && errorEvent.error && errorEvent.error.message)
+      || null;
 
     if (errorMessage) {
       message += `: ${errorMessage}`;
@@ -1239,24 +1236,22 @@ class OptaveJavaScriptSDK extends EventEmitter {
     const maxKB = maxSize;
     const overageKB = actualKB - maxKB;
 
-    let message = `Payload too large: ${actualKB}KB exceeds maximum ${maxKB}KB (${overageKB}KB over limit)`;
+    const message = `Payload too large: ${actualKB}KB exceeds maximum ${maxKB}KB (${overageKB}KB over limit)`;
     const suggestions = [];
 
     // Analyze payload for optimization suggestions
     if (payload && typeof payload === 'object') {
-      const payloadStr = JSON.stringify(payload);
-
       // Check for large conversation arrays
       if (
-        payload.request?.scope?.conversations &&
-        Array.isArray(payload.request.scope.conversations)
+        payload.request?.scope?.conversations
+        && Array.isArray(payload.request.scope.conversations)
       ) {
         const conversationsSize = JSON.stringify(payload.request.scope.conversations).length;
         const conversationsKB = Math.ceil(conversationsSize / 1024);
         if (conversationsKB > 10) {
           // If conversations are more than 10KB
           suggestions.push(
-            `Consider reducing conversation history - current size: ~${conversationsKB}KB`
+            `Consider reducing conversation history - current size: ~${conversationsKB}KB`,
           );
           suggestions.push('Remove older messages or summarize conversation context');
         }
@@ -1308,8 +1303,8 @@ class OptaveJavaScriptSDK extends EventEmitter {
         suggestions.push('Check if tokenProvider endpoint is accessible');
         suggestions.push('Verify CORS settings allow requests to token endpoint');
       } else if (
-        originalError.message?.includes('404') ||
-        originalError.message?.includes('Not Found')
+        originalError.message?.includes('404')
+        || originalError.message?.includes('Not Found')
       ) {
         suggestions.push('Verify tokenProvider endpoint URL is correct');
         suggestions.push('Ensure backend token endpoint is implemented');
@@ -1318,7 +1313,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         suggestions.push('Verify user session or credentials are valid');
       } else if (originalError.message?.includes('timeout')) {
         suggestions.push(
-          'Token provider request timed out - check network or server response time'
+          'Token provider request timed out - check network or server response time',
         );
       }
     }
@@ -1339,7 +1334,9 @@ class OptaveJavaScriptSDK extends EventEmitter {
   }
 
   handleError(category, code, message, details = null, suggestions = [], correlationId = null) {
-    const errObj = new OptaveError({ category, code, message, details });
+    const errObj = new OptaveError({
+      category, code, message, details,
+    });
     if (suggestions) errObj.suggestions = suggestions;
     if (correlationId) errObj.correlationId = correlationId;
     if (this.listenerCount(LegacyEvents.ERROR) === 0 && this.listenerCount(EVENTS.ERROR) === 0) {
@@ -1349,8 +1346,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
   }
 
   send(requestType, action, params) {
-    const OPEN =
-      (this.WebSocketImpl && this.WebSocketImpl.OPEN) != null ? this.WebSocketImpl.OPEN : 1;
+    const OPEN = (this.WebSocketImpl && this.WebSocketImpl.OPEN) != null ? this.WebSocketImpl.OPEN : 1;
     if (!(this.wss && this.wss.readyState === OPEN)) {
       const readyState = this.wss ? this.wss.readyState : 'no connection';
       this.handleError(
@@ -1359,7 +1355,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         this.formatWebSocketError(new Error('WebSocket not ready for sending'), {
           readyState,
           action,
-        }).message
+        }).message,
       );
       return;
     }
@@ -1367,14 +1363,16 @@ class OptaveJavaScriptSDK extends EventEmitter {
       this.handleError(
         ErrorCategory.VALIDATION,
         'INVALID_ACTION',
-        `Unsupported action '${action}'. Allowed: ${[...ALLOWED_ACTIONS].join(', ')}`
+        `Unsupported action '${action}'. Allowed: ${[...ALLOWED_ACTIONS].join(', ')}`,
       );
       return;
     }
 
     // Lightweight additional-property detection BEFORE merge (top-level only)
     const allowedTopLevel = new Set(['session', 'request', 'headers']);
-    for (const k of Object.keys(params || {})) {
+    const topLevelKeys = Object.keys(params || {});
+    for (let i = 0; i < topLevelKeys.length; i += 1) {
+      const k = topLevelKeys[i];
       if (!allowedTopLevel.has(k)) {
         const errors = [
           {
@@ -1388,7 +1386,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
           ErrorCategory.VALIDATION,
           'PAYLOAD_SCHEMA_MISMATCH',
           this.formatValidationErrorMessage(errors),
-          errors
+          errors,
         );
         return;
       }
@@ -1404,9 +1402,9 @@ class OptaveJavaScriptSDK extends EventEmitter {
         ErrorCategory.VALIDATION,
         'REQUIRED_FIELDS_MISSING',
         `Missing required fields for action '${action}': ${requiredFieldValidation.errors.join(
-          ', '
+          ', ',
         )}`,
-        requiredFieldValidation.errors
+        requiredFieldValidation.errors,
       );
       return;
     }
@@ -1419,7 +1417,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
           ErrorCategory.VALIDATION,
           'PAYLOAD_SCHEMA_MISMATCH',
           this.formatValidationErrorMessage(schemaResult.errors, 'Schema validation failed'),
-          schemaResult.errors
+          schemaResult.errors,
         );
         return;
       }
@@ -1434,7 +1432,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         ErrorCategory.VALIDATION,
         'PAYLOAD_TOO_LARGE',
         this.formatPayloadSizeError(actualSize, CONSTANTS.MAX_PAYLOAD_SIZE_KB, envelope).message,
-        CONSTANTS.MAX_PAYLOAD_SIZE_KB
+        CONSTANTS.MAX_PAYLOAD_SIZE_KB,
       );
       return;
     }
@@ -1445,32 +1443,44 @@ class OptaveJavaScriptSDK extends EventEmitter {
   adjust(params) {
     return this.send('message', 'adjust', params);
   }
+
   elevate(params) {
     return this.send('message', 'elevate', params);
   }
+
   interaction(params) {
     return this.send('message', 'interaction', params);
   }
+
+  assistant(params) {
+    return this.send('message', 'assistant', params);
+  }
+
   reception(params) {
     return this.send('message', 'reception', params);
   }
+
   // Deprecated alias (will be removed in a future major version)
   customerInteraction(params) {
     this.deprecate(
       'method.customerInteraction',
-      "[Deprecation] 'customerInteraction' is deprecated; use 'interaction' instead."
+      "[Deprecation] 'customerInteraction' is deprecated; use 'interaction' instead.",
     );
     return this.send('message', 'customerInteraction', params);
   }
+
   summarize(params) {
     return this.send('message', 'summarize', params);
   }
+
   translate(params) {
     return this.send('message', 'translate', params);
   }
+
   recommend(params) {
     return this.send('message', 'recommend', params);
   }
+
   insights(params) {
     return this.send('message', 'insights', params);
   }
@@ -1501,34 +1511,34 @@ class OptaveJavaScriptSDK extends EventEmitter {
       }, timeoutMs);
     }
 
-    this._pending.set(correlationId, { resolve, reject, timer, action, _handled: false });
+    this._pending.set(correlationId, {
+      resolve, reject, timer, action, _handled: false,
+    });
   }
 
   _promiseSend(requestType, action, params = {}, opts = {}) {
     let correlationId; // Declare outside promise to access later
-    let promiseResolve, promiseReject; // Capture for timeout registration
 
     const promise = new Promise((resolve, reject) => {
-      promiseResolve = resolve;
-      promiseReject = reject;
-
       // Calculate timeout duration early to determine behavior
-      const timeoutMs =
-        typeof opts.timeoutMs === 'number'
-          ? opts.timeoutMs
-          : typeof opts.timeout === 'number'
-          ? opts.timeout
-          : this.options.requestTimeoutMs;
+      let timeoutMs;
+      if (typeof opts.timeoutMs === 'number') {
+        timeoutMs = opts.timeoutMs;
+      } else if (typeof opts.timeout === 'number') {
+        timeoutMs = opts.timeout;
+      } else {
+        timeoutMs = this.options.requestTimeoutMs;
+      }
 
       if (!this.wss || this.wss.readyState !== WebSocket.OPEN) {
         // If no timeout is specified, fail immediately with WebSocket state error
         if (timeoutMs <= 0) {
-          reject({
+          reject(new OptaveError({
             category: ErrorCategory.WEBSOCKET,
             code: 'WEBSOCKET_NOT_IN_OPEN_STATE',
             message: 'WebSocket not open',
             details: null,
-          });
+          }));
           return;
         }
         // Otherwise, let the timeout mechanism handle the failure
@@ -1539,24 +1549,26 @@ class OptaveJavaScriptSDK extends EventEmitter {
           payload,
           requestType,
           action,
-          params?.headers || {}
+          params?.headers || {},
         );
         correlationId = envelope.headers.correlationId;
         this._registerPending(correlationId, action, timeoutMs, resolve, reject);
         return; // Let timeout handle the rejection
       }
       if (!ALLOWED_ACTIONS.has(action)) {
-        reject({
+        reject(new OptaveError({
           category: ErrorCategory.VALIDATION,
           code: 'INVALID_ACTION',
           message: `Unsupported action '${action}'.`,
           details: { allowed: [...ALLOWED_ACTIONS] },
-        });
+        }));
         return;
       }
       // Additional property check (top-level) mirroring send()
       const allowedTopLevel = new Set(['session', 'request', 'headers']);
-      for (const k of Object.keys(params || {})) {
+      const topLevelKeys = Object.keys(params || {});
+      for (let i = 0; i < topLevelKeys.length; i += 1) {
+        const k = topLevelKeys[i];
         if (!allowedTopLevel.has(k)) {
           const errors = [
             {
@@ -1566,12 +1578,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
               message: `must NOT have additional property '${k}'`,
             },
           ];
-          reject({
+          reject(new OptaveError({
             category: ErrorCategory.VALIDATION,
             code: 'PAYLOAD_SCHEMA_MISMATCH',
             message: this.formatValidationErrorMessage(errors),
             details: errors,
-          });
+          }));
           return;
         }
       }
@@ -1580,12 +1592,12 @@ class OptaveJavaScriptSDK extends EventEmitter {
       // Validate required fields FIRST (more specific error)
       const requiredFieldValidation = this.validateRequiredFields(payload, action);
       if (!requiredFieldValidation.isValid) {
-        reject({
+        reject(new OptaveError({
           category: ErrorCategory.VALIDATION,
           code: 'REQUIRED_FIELDS_MISSING',
           message: `Missing required fields for action '${action}'`,
           details: requiredFieldValidation.errors,
-        });
+        }));
         return;
       }
 
@@ -1593,15 +1605,15 @@ class OptaveJavaScriptSDK extends EventEmitter {
       if (this.options.strictValidation) {
         const schemaResult = validateGeneratedPayload(payload);
         if (!schemaResult.valid) {
-          reject({
+          reject(new OptaveError({
             category: ErrorCategory.VALIDATION,
             code: 'PAYLOAD_SCHEMA_MISMATCH',
             message: this.formatValidationErrorMessage(
               schemaResult.errors,
-              'Schema validation failed'
+              'Schema validation failed',
             ),
             details: schemaResult.errors,
-          });
+          }));
           return;
         }
       }
@@ -1609,7 +1621,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
         payload,
         requestType,
         action,
-        params?.headers || {}
+        params?.headers || {},
       );
       correlationId = envelope.headers.correlationId; // Assign to outer scope variable
 
@@ -1622,14 +1634,14 @@ class OptaveJavaScriptSDK extends EventEmitter {
         const errorMessage = this.formatPayloadSizeError(
           actualSize,
           CONSTANTS.MAX_PAYLOAD_SIZE_KB,
-          envelope
+          envelope,
         ).message;
-        reject({
+        reject(new OptaveError({
           category: ErrorCategory.VALIDATION,
           code: 'PAYLOAD_TOO_LARGE',
           message: errorMessage,
           details: { maxKb: CONSTANTS.MAX_PAYLOAD_SIZE_KB },
-        });
+        }));
         return;
       }
 
@@ -1646,13 +1658,14 @@ class OptaveJavaScriptSDK extends EventEmitter {
           entry._handled = true;
           this._pending.delete(correlationId);
         }
-        reject({
+        const sendError = new OptaveError({
           category: ErrorCategory.WEBSOCKET,
           code: 'SEND_FAILED',
           message: 'Failed to send over WebSocket',
           details: e,
-          correlationId,
         });
+        sendError.correlationId = correlationId;
+        reject(sendError);
       }
     });
 
@@ -1666,32 +1679,44 @@ class OptaveJavaScriptSDK extends EventEmitter {
   adjustAsync(params, opts) {
     return this._promiseSend('message', 'adjust', params, opts);
   }
+
   elevateAsync(params, opts) {
     return this._promiseSend('message', 'elevate', params, opts);
   }
+
   interactionAsync(params, opts) {
     return this._promiseSend('message', 'interaction', params, opts);
   }
+
+  assistantAsync(params, opts) {
+    return this._promiseSend('message', 'assistant', params, opts);
+  }
+
   receptionAsync(params, opts) {
     return this._promiseSend('message', 'reception', params, opts);
   }
+
   // Deprecated alias
   customerInteractionAsync(params, opts) {
     this.deprecate(
       'method.customerInteractionAsync',
-      "[Deprecation] 'customerInteractionAsync' is deprecated; use 'interactionAsync' instead."
+      "[Deprecation] 'customerInteractionAsync' is deprecated; use 'interactionAsync' instead.",
     );
     return this._promiseSend('message', 'customerInteraction', params, opts);
   }
+
   summarizeAsync(params, opts) {
     return this._promiseSend('message', 'summarize', params, opts);
   }
+
   translateAsync(params, opts) {
     return this._promiseSend('message', 'translate', params, opts);
   }
+
   recommendAsync(params, opts) {
     return this._promiseSend('message', 'recommend', params, opts);
   }
+
   insightsAsync(params, opts) {
     return this._promiseSend('message', 'insights', params, opts);
   }
@@ -1732,7 +1757,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
     const cancelledCount = this._pending.size;
     const entries = [...this._pending.entries()]; // Copy to avoid modification during iteration
 
-    for (const [correlationId, entry] of entries) {
+    entries.forEach(([correlationId, entry]) => {
       // Clear timer if it exists
       if (entry.timer) {
         clearTimeout(entry.timer);
@@ -1763,7 +1788,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
           });
         });
       }
-    }
+    });
     this._pending.clear();
     return cancelledCount;
   }
@@ -1797,9 +1822,9 @@ class OptaveJavaScriptSDK extends EventEmitter {
     // This prevents the complex removeAllListeners override from interfering
     if (this._events) {
       // Manually clear each event to break listener references
-      for (const event in this._events) {
+      Object.keys(this._events).forEach((event) => {
         delete this._events[event];
-      }
+      });
     }
 
     // Now remove all listeners (this should be mostly a no-op after manual cleanup)
@@ -1885,8 +1910,7 @@ class OptaveJavaScriptSDK extends EventEmitter {
 
   // Static properties for build configuration flags (used by webpack DefinePlugin)
   static get buildFlags() {
-    const buildTarget =
-      typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
+    const buildTarget = typeof __WEBPACK_BUILD_TARGET__ !== 'undefined' ? __WEBPACK_BUILD_TARGET__ : 'unknown';
 
     return {
       SALESFORCE_BUILD: typeof __SALESFORCE_BUILD__ !== 'undefined' ? __SALESFORCE_BUILD__ : false,

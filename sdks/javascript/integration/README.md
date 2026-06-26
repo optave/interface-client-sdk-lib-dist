@@ -2,23 +2,57 @@
 
 This folder contains integration examples for different build formats of the Optave JavaScript SDK. Each example demonstrates how to properly use a specific build in its intended environment.
 
-## 🌐 Universal SDK - Works with Any Platform
+## 🌐 Platform-Agnostic Integration
 
-**The Optave JavaScript SDK is platform-agnostic and works with ANY application or CRM platform.** While we provide detailed examples for Salesforce and Zendesk, the SDK is designed to integrate seamlessly with:
+**The Optave JavaScript SDK works with any JavaScript application or platform**, including:
 
-- **CRM Platforms**: Salesforce, Zendesk, HubSpot, Microsoft Dynamics, Zoho, SugarCRM, Pipedrive, or any custom CRM
-- **Customer Support Tools**: Intercom, Freshdesk, Help Scout, LiveChat, or custom support platforms
-- **E-commerce Platforms**: Shopify, WooCommerce, Magento, BigCommerce, or custom storefronts
-- **Custom Web Applications**: Internal tools, dashboards, admin panels, or any JavaScript application
-- **Content Management Systems**: WordPress, Drupal, Joomla, or custom CMS implementations
-- **Communication Platforms**: Slack apps, Microsoft Teams extensions, or custom chat applications
+- **CRM Platforms**: Salesforce, Zendesk, HubSpot, Microsoft Dynamics, Zoho, and more
+- **Customer Support Tools**: Intercom, Freshdesk, Help Scout, LiveChat
+- **E-commerce Platforms**: Shopify, WooCommerce, Magento, BigCommerce
+- **Custom Applications**: Internal tools, dashboards, admin panels
+- **CMS Platforms**: WordPress, Drupal, Joomla
+- **Communication Platforms**: Slack apps, Microsoft Teams extensions
 
-**The examples below focus on Salesforce and Zendesk because:**
-- We've created and maintain custom demonstration implementations for these platforms
-
-**To integrate with other platforms:** Use these examples as templates and adapt them to your platform's specific requirements. The SDK's flexible architecture makes it easy to integrate anywhere JavaScript runs.
+This folder includes detailed examples for Salesforce and Zendesk, as we maintain dedicated CRM interface integrations for these platforms. Use these examples as templates to adapt the SDK to your specific platform and requirements.
 
 ## Available Integration Examples
+
+### 🚀 Quick Start (`quick-start.js`)
+**File:** [`quick-start.js`](./quick-start.js)
+**Build:** Generic `@optave/client-sdk` import
+**Environment:** Node.js server (simplest introduction to the SDK)
+
+```javascript
+// Usage
+import OptaveJavaScriptSDK from '@optave/client-sdk';
+```
+
+**Use Cases:**
+- First-time SDK users looking for the simplest example
+- Quick prototyping and testing
+- Learning the basic SDK workflow
+
+**Features:**
+- Minimal configuration
+- Clear, commented code explaining each step
+- Generic import that works with both ESM and CommonJS
+- Authentication, connection, and messaging in one file
+
+**Setup:**
+```bash
+# Set environment variables
+export OPTAVE__WEBSOCKET_URL="wss://your-websocket-url"
+export OPTAVE__CLIENT_ID="your_client_id"
+export OPTAVE__CLIENT_SECRET="your_client_secret"
+
+# Run the example
+node integration/quick-start.js
+```
+
+**Next Steps:**
+Once you understand the basics, see the platform-specific examples below for production-ready integration patterns.
+
+---
 
 ### Browser Integrations
 
@@ -100,30 +134,47 @@ import OptaveJavaScriptSDK from '../dist/server.mjs';
 - Direct client credentials authentication
 - Complete WebSocket feature set
 
-#### 2. Server UMD (`salesforce-lightning-server-umd.js`)
-**File:** [`salesforce-lightning-server-umd.js`](./salesforce-lightning-server-umd.js)
+#### 2. Server UMD (`server-umd-integration.js`)
+**File:** [`server-umd-integration.js`](./server-umd-integration.js)
 **Build:** `dist/server.umd.js`
-**Environment:** Salesforce Lightning Platform and browser script environments
+**Environment:** Node.js CommonJS environments
 
 ```javascript
-// Usage in Salesforce Lightning or browser environment
-const OptaveJavaScriptSDK = globalThis.OptaveJavaScriptSDK || window.OptaveJavaScriptSDK;
+// Usage with CommonJS require() syntax
+const OptaveJavaScriptSDK = require('../dist/server.umd.js');
 ```
 
 **Use Cases:**
-- Salesforce Lightning Components (Aura, LWC)
-- Salesforce server-side integration (Apex, Flow)
-- Browser script tag loading without module bundlers
-- Legacy browsers requiring UMD format
-- Environments where global variable access is preferred
+- CommonJS-only Node.js applications (require() syntax)
+- Mixed ESM/CommonJS environments
+- Legacy Node.js applications without ES module support
+- Node.js environments requiring maximum compatibility
+- Applications using older Node.js versions (12+)
 
 **Features:**
-- UMD module format (works in browser, AMD, CommonJS contexts)
-- Global variable access (`globalThis.OptaveJavaScriptSDK`)
-- Salesforce Lightning Locker Service compatible
-- Full server-side feature set
+- CommonJS module format (works with require())
+- CSP-safe validation (no AJV) for maximum compatibility
+- Direct client credentials authentication
+- Node.js-specific APIs (crypto, uuid, ws)
 - Process event handling for graceful shutdown
-- Error handling for uncaught exceptions
+- Compatible with both CommonJS and ES module loaders
+- Bundle size: ~49KB (uncompressed) vs ~164KB for server ESM
+
+**Validation Strategy:**
+- Uses lightweight, CSP-safe validation (same as browser builds)
+- Does NOT include AJV (unlike server ESM)
+- Validates required fields and basic payload structure
+- Optimized for compatibility over strict validation
+- If you need full AJV validation, use server ESM build instead
+
+**Comparison with Server ESM:**
+| Feature | Server UMD | Server ESM |
+|---------|------------|------------|
+| Module Format | UMD (CommonJS compatible) | ES Module |
+| Syntax | require() / module.exports | import / export |
+| Validation | CSP-safe, lightweight (no AJV) | Full AJV schema validation |
+| Bundle Size | ~49KB (uncompressed) | ~164KB (includes AJV) |
+| Use When | Maximum compatibility needed | Modern Node.js, strict validation needed |
 
 ### Salesforce Integration
 
@@ -206,8 +257,7 @@ node server-esm-integration.mjs
 | Legacy Browser | Script Tags/UMD | `browser-umd-integration.js` | ✅ Working* |
 | Modern Node.js | ES Modules | `server-esm-integration.mjs` | ✅ Working |
 | **Salesforce Lightning** | **UMD Global** | **`salesforce-lightning-integration.js`** | **✅ Working** |
-| **Salesforce (Alt)** | **UMD Global** | **`salesforce-lightning-server-umd.js`** | **✅ Working** |
-| Legacy Node.js | CommonJS | Use `server.mjs` with import() | ✅ Alternative |
+| Legacy Node.js | CommonJS/UMD | `server-umd-integration.js` | ✅ Working |
 
 *UMD builds are designed for global access (window.OptaveJavaScriptSDK), not Node.js require(). For require() testing, copy to .cjs extension.
 
@@ -243,24 +293,17 @@ node server-esm-integration.mjs
 
 ### Salesforce Lightning Integration
 
-**✅ CONFIRMED WORKING** - The server UMD build is fully compatible with Salesforce Lightning environments.
+**✅ CONFIRMED WORKING** - Browser UMD build is fully compatible with Salesforce Lightning environments.
 
 #### Quick Start for Salesforce
-**Option 1: Browser UMD (Recommended)**
-1. Upload `dist/browser.umd.js` as a static resource
+**Use Browser UMD Only:**
+1. Upload `dist/browser.umd.js` as a static resource (NOT server.umd.js)
 2. Load in Lightning Component: `<ltng:require scripts="{!$Resource.OptaveSDK}"/>`
 3. Access SDK: `const SDK = globalThis.OptaveJavaScriptSDK;`
-
-**Option 2: Server UMD (Alternative)**
-1. Upload `dist/server.umd.js` as a static resource
-2. Load in Lightning Component: `<ltng:require scripts="{!$Resource.OptaveSDK}"/>`
-3. Access SDK: `const SDK = globalThis.OptaveJavaScriptSDK;`
-
-**Common Steps:**
 4. **Configure CSP**: Add Optave domain(s) to Trusted URLs (CSP allowlist) for connect-src in Salesforce Setup
 5. Initialize with token provider using Apex controller
 
-See [`salesforce-lightning-integration.js`](./salesforce-lightning-integration.js) (Browser UMD) or [`salesforce-lightning-server-umd.js`](./salesforce-lightning-server-umd.js) (Server UMD) for complete examples.
+See [`salesforce-lightning-integration.js`](./salesforce-lightning-integration.js) for a complete example.
 
 #### Salesforce Compatibility Features
 - ✅ Lightning Locker Service compliant
@@ -280,7 +323,7 @@ If you're currently using manual WebSocket connections, see the browser integrat
 
 For additional help with integrations:
 1. **Recommended**: Use ESM builds (`browser-esm-integration.mjs` or `server-esm-integration.mjs`)
-2. **For Salesforce**: Use `salesforce-lightning-integration.js` or `salesforce-lightning-server-umd.js`
+2. **For Salesforce**: Use `salesforce-lightning-integration.js` (browser-umd only)
 3. Check the main SDK documentation
 4. Review test files in `tests/` directory
 5. Examine examples in `generated/examples/` directory

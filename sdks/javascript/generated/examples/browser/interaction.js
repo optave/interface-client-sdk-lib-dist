@@ -2,7 +2,7 @@
  * ⚠️  GENERATED FILE - DO NOT EDIT MANUALLY
  *
  * Auto-generated interaction browser example
- * Generated from: Optave Client WebSocket API v3.2.1
+ * Generated from: Optave Client WebSocket API (Protocol v1.0.0)
  *
  * Client sends an interaction action request
  * Uses tokenProvider pattern for secure browser authentication.

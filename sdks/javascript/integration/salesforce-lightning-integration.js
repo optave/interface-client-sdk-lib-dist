@@ -21,173 +21,177 @@
  */
 
 // Example Lightning Component Controller (.js)
+// NOTE: Aura controller/helper files must be a single bare object expression `({...})`
+// — the framework captures the last-evaluated expression. Do not convert to a named const.
 ({
-    doInit: function(component, event, helper) {
-        console.log('🚀 Initializing Optave SDK in Lightning Component...');
+  doInit(component, event, helper) {
+    console.log('🚀 Initializing Optave SDK in Lightning Component...');
 
-        // Access SDK from global scope (loaded via static resource)
-        // UMD build exports directly to globalThis for Lightning Locker compatibility
-        const OptaveSDK = globalThis.OptaveJavaScriptSDK;
+    // Access SDK from global scope (loaded via static resource)
+    // UMD build exports directly to globalThis for Lightning Locker compatibility
+    const OptaveSDK = globalThis.OptaveJavaScriptSDK;
 
-        if (!OptaveSDK) {
-            console.error('❌ Optave SDK not found. Ensure browser.umd.js is loaded as static resource.');
-            return;
-        }
-
-        // Initialize SDK with Salesforce-compatible configuration
-        const sdk = new OptaveSDK({
-            websocketUrl: 'wss://optave-api.force.com/socket', // Use Salesforce-compatible WSS URL
-            authTransport: 'subprotocol', // Required for Lightning Locker security
-
-            // Token provider - get token from Salesforce backend
-            tokenProvider: async () => {
-                try {
-                    // Call Salesforce Apex method to get Optave token
-                    const action = component.get("c.getOptaveToken");
-
-                    return new Promise((resolve, reject) => {
-                        action.setCallback(this, function(response) {
-                            if (response.getState() === "SUCCESS") {
-                                resolve(response.getReturnValue());
-                            } else {
-                                reject(new Error(response.getError()[0].message));
-                            }
-                        });
-                        $A.enqueueAction(action);
-                    });
-                } catch (error) {
-                    console.error('Token provider failed:', error);
-                    throw error;
-                }
-            },
-
-            strictValidation: false // Use browser-safe validation for CSP compliance
-        });
-
-        // Store SDK instance on component for later use
-        component.set("v.optaveSdk", sdk);
-
-        // Set up event handlers
-        helper.setupOptaveEvents(component, sdk);
-
-        console.log('✅ Optave SDK initialized in Lightning Component');
-    },
-
-    sendCustomerMessage: function(component, event, helper) {
-        const sdk = component.get("v.optaveSdk");
-        const messageText = component.get("v.messageText");
-
-        if (sdk && messageText) {
-            helper.sendOptaveMessage(sdk, messageText);
-        }
+    if (!OptaveSDK) {
+      console.error('❌ Optave SDK not found. Ensure browser.umd.js is loaded as static resource.');
+      return;
     }
+
+    // Initialize SDK with Salesforce-compatible configuration
+    const sdk = new OptaveSDK({
+      websocketUrl: 'wss://optave-api.force.com/socket', // Use Salesforce-compatible WSS URL
+      authTransport: 'subprotocol', // Required for Lightning Locker security
+
+      // Token provider - get token from Salesforce backend
+      tokenProvider: async () => {
+        try {
+          // Call Salesforce Apex method to get Optave token
+          const action = component.get('c.getOptaveToken');
+
+          return new Promise((resolve, reject) => {
+            action.setCallback(this, (response) => {
+              if (response.getState() === 'SUCCESS') {
+                resolve(response.getReturnValue());
+              } else {
+                reject(new Error(response.getError()[0].message));
+              }
+            });
+            $A.enqueueAction(action);
+          });
+        } catch (error) {
+          console.error('Token provider failed:', error);
+          throw error;
+        }
+      },
+
+      strictValidation: false, // Use browser-safe validation for CSP compliance
+    });
+
+    // Store SDK instance on component for later use
+    component.set('v.optaveSdk', sdk);
+
+    // Set up event handlers
+    helper.setupOptaveEvents(component, sdk);
+
+    console.log('✅ Optave SDK initialized in Lightning Component');
+  },
+
+  sendCustomerMessage(component, event, helper) {
+    const sdk = component.get('v.optaveSdk');
+    const messageText = component.get('v.messageText');
+
+    if (sdk && messageText) {
+      helper.sendOptaveMessage(sdk, messageText);
+    }
+  },
 });
 
 // Example Lightning Component Helper (.js)
+// NOTE: Aura helper files, like controllers, must be a single bare object expression.
 ({
-    setupOptaveEvents: function(component, sdk) {
-        // Set up SDK event handlers
-        sdk.on('open', function() {
-            console.log('✅ Lightning: WebSocket connected');
-            component.set("v.connectionStatus", "Connected");
-        });
+  setupOptaveEvents(component, sdk) {
+    // Set up SDK event handlers
+    sdk.on('open', () => {
+      console.log('✅ Lightning: WebSocket connected');
+      component.set('v.connectionStatus', 'Connected');
+    });
 
-        sdk.on('message', function(payload) {
-            try {
-                const message = JSON.parse(payload);
-                console.log('📨 Lightning: Received message:', message.headers?.action);
+    sdk.on('message', (payload) => {
+      try {
+        const message = JSON.parse(payload);
+        console.log('📨 Lightning: Received message:', message.headers?.action);
 
-                // Update component UI with response
-                this.handleOptaveResponse(component, message);
-            } catch (error) {
-                console.error('Lightning: Failed to parse message:', error);
-            }
-        }.bind(this));
+        // Update component UI with response
+        this.handleOptaveResponse(component, message);
+      } catch (error) {
+        console.error('Lightning: Failed to parse message:', error);
+      }
+    });
 
-        sdk.on('error', function(error) {
-            console.error('❌ Lightning: SDK error:', error.category, error.message);
-            component.set("v.connectionStatus", "Error: " + error.message);
-        });
+    sdk.on('error', (error) => {
+      console.error('❌ Lightning: SDK error:', error.category, error.message);
+      component.set('v.connectionStatus', `Error: ${error.message}`);
+    });
 
-        sdk.on('close', function(event) {
-            console.log('🔌 Lightning: Connection closed');
-            component.set("v.connectionStatus", "Disconnected");
-        });
-    },
+    sdk.on('close', (event) => {
+      console.log('🔌 Lightning: Connection closed');
+      component.set('v.connectionStatus', 'Disconnected');
+    });
+  },
 
-    sendOptaveMessage: function(sdk, messageText) {
-        try {
-            // Send customer interaction to Optave
-            sdk.interaction({
-                request: {
-                    connections: {
-                        threadId: "salesforce-thread-" + Date.now()
-                    },
-                    context: {
-                        organizationId: $A.get("$Organization.Id") // Use Salesforce Org ID
-                    },
-                    scope: {
-                        conversations: [{
-                            conversationId: "conv_" + Date.now(),
-                            participants: [{
-                                participantId: $A.get("$User.Id"),
-                                role: "user",
-                                displayName: $A.get("$User.FirstName") + " " + $A.get("$User.LastName")
-                            }],
-                            messages: [{
-                                participantId: $A.get("$User.Id"),
-                                content: messageText,
-                                timestamp: new Date().toISOString()
-                            }],
-                            metadata: {}
-                        }]
-                    }
-                }
-            });
+  sendOptaveMessage(sdk, messageText) {
+    try {
+      // Send customer interaction to Optave
+      sdk.interaction({
+        request: {
+          connections: {
+            threadId: `salesforce-thread-${Date.now()}`,
+          },
+          context: {
+            organizationId: $A.get('$Organization.Id'), // Use Salesforce Org ID
+          },
+          scope: {
+            conversations: [{
+              conversationId: `conv_${Date.now()}`,
+              participants: [{
+                participantId: $A.get('$User.Id'),
+                role: 'user',
+                displayName: `${$A.get('$User.FirstName')} ${$A.get('$User.LastName')}`,
+              }],
+              messages: [{
+                participantId: $A.get('$User.Id'),
+                content: messageText,
+                timestamp: new Date().toISOString(),
+              }],
+              metadata: {},
+            }],
+          },
+        },
+      });
 
-            console.log('✅ Lightning: Message sent to Optave');
-        } catch (error) {
-            console.error('❌ Lightning: Failed to send message:', error);
-        }
-    },
-
-    handleOptaveResponse: function(component, message) {
-        // Handle different types of Optave responses
-        switch (message.headers?.action) {
-            case 'interaction':
-                // Update chat UI with AI response
-                const responses = component.get("v.chatResponses") || [];
-                responses.push({
-                    id: message.headers.correlationId,
-                    content: message.payload?.response?.content || 'AI response received',
-                    timestamp: message.headers.timestamp,
-                    type: 'ai'
-                });
-                component.set("v.chatResponses", responses);
-                break;
-
-            case 'elevate':
-                // Handle escalation to human agent
-                component.set("v.isEscalated", true);
-                this.showToast('Success', 'Escalated to human agent', 'success');
-                break;
-
-            default:
-                console.log('Unhandled message type:', message.headers?.action);
-        }
-    },
-
-    showToast: function(title, message, type) {
-        const toastEvent = $A.get("e.force:showToast");
-        if (toastEvent) {
-            toastEvent.setParams({
-                title: title,
-                message: message,
-                type: type
-            });
-            toastEvent.fire();
-        }
+      console.log('✅ Lightning: Message sent to Optave');
+    } catch (error) {
+      console.error('❌ Lightning: Failed to send message:', error);
     }
+  },
+
+  handleOptaveResponse(component, message) {
+    // Handle different types of Optave responses
+    switch (message.headers?.action) {
+      case 'interaction': {
+        // Update chat UI with AI response
+        const responses = component.get('v.chatResponses') || [];
+        responses.push({
+          id: message.headers.correlationId,
+          content: message.payload?.response?.content || 'AI response received',
+          timestamp: message.headers.timestamp,
+          type: 'ai',
+        });
+        component.set('v.chatResponses', responses);
+        break;
+      }
+
+      case 'elevate':
+        // Handle escalation to human agent
+        component.set('v.isEscalated', true);
+        this.showToast('Success', 'Escalated to human agent', 'success');
+        break;
+
+      default:
+        console.log('Unhandled message type:', message.headers?.action);
+    }
+  },
+
+  showToast(title, message, type) {
+    const toastEvent = $A.get('e.force:showToast');
+    if (toastEvent) {
+      toastEvent.setParams({
+        title,
+        message,
+        type,
+      });
+      toastEvent.fire();
+    }
+  },
 });
 
 /**

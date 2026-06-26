@@ -2,7 +2,7 @@
  * ⚠️  GENERATED FILE - DO NOT EDIT MANUALLY
  *
  * Auto-generated insights browser example
- * Generated from: Optave Client WebSocket API v3.2.1
+ * Generated from: Optave Client WebSocket API (Protocol v1.0.0)
  *
  * Client sends an insights action request
  * Uses tokenProvider pattern for secure browser authentication.
