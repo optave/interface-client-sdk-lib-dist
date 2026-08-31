@@ -1,15 +1,15 @@
 // Generated from AsyncAPI specification
-// DO NOT EDIT - This file is auto-generated from Optave Client WebSocket API v3.2.1
+// DO NOT EDIT - This file is auto-generated from Optave Client WebSocket API v1.0.0
 
 // Auth transport types derived from security schemes
-export type AuthTransport = 'subprotocol' | 'query' | 'oauth2';
+export type AuthTransport = 'subprotocol' | 'query';
 
 // Server configuration derived from AsyncAPI servers
 export interface GeneratedClientConfig {
-  // WebSocket server: wss://{wsEnv}.oco.optave.tech/
+  // WebSocket server: wss://{wsEnv}.{baseDomain}/
   websocketUrl: string;
 
-  // Auth server: https://{authEnv}.oco.optave.tech/auth/oauth2 (base URL, SDK appends /token)
+  // Auth server: https://{authEnv}.{baseDomain}/auth/oauth2
   authUrl: string;
 
   // Supported authentication transports
@@ -20,14 +20,11 @@ export interface GeneratedClientConfig {
 
 // Default configuration values
 export const DEFAULT_CONFIG: GeneratedClientConfig = {
-  websocketUrl: 'wss://{wsEnv}.oco.optave.tech/',
-  authUrl: 'https://{authEnv}.oco.optave.tech/auth/oauth2', // Base URL - SDK will append /token
-  supportedAuthTransports: ['subprotocol', 'query', 'oauth2'],
+  websocketUrl: 'wss://{wsEnv}.{baseDomain}/',
+  authUrl: 'https://{authEnv}.{baseDomain}/auth/oauth2',
+  supportedAuthTransports: ['subprotocol', 'query'],
 
 };
-
-// OAuth2 token URL for client credentials flow (uses same server as auth)
-export const OAUTH2_TOKEN_URL = DEFAULT_CONFIG.authUrl;
 
 // Environment variable mappings for server URLs
 export const SERVER_ENVIRONMENTS = {
@@ -35,23 +32,45 @@ export const SERVER_ENVIRONMENTS = {
     wsEnv: {
       default: 'ws-incubator',
       examples: ['ws-incubator', 'ws-sandbox', 'ws-prod']
-    }
+    },
+    baseDomain: {
+      default: 'oco.optave.tech',
+      examples: ['oco.optave.tech']
+    },
   },
   auth: {
     authEnv: {
       default: 'incubator',
       examples: ['incubator', 'sandbox', 'prod']
-    }
+    },
+    baseDomain: {
+      default: 'oco.optave.tech',
+      examples: ['oco.optave.tech']
+    },
   }
 };
 
-
-// Helper function to build WebSocket URL with environment
-export function buildWebSocketUrl(environment: string = SERVER_ENVIRONMENTS.websocket.wsEnv?.default): string {
-  return DEFAULT_CONFIG.websocketUrl.replace('{wsEnv}', environment);
+// Helper function to build WebSocket URL — each server variable maps to a named parameter
+export function buildWebSocketUrl(
+  wsEnv: string = SERVER_ENVIRONMENTS.websocket.wsEnv?.default,
+  baseDomain: string = SERVER_ENVIRONMENTS.websocket.baseDomain?.default
+): string {
+  let url = DEFAULT_CONFIG.websocketUrl;
+  url = url.replace('{wsEnv}', wsEnv);
+  url = url.replace('{baseDomain}', baseDomain);
+  return url;
 }
 
-// Helper function to build Auth URL with environment
-export function buildAuthUrl(environment: string = SERVER_ENVIRONMENTS.auth.authEnv?.default): string {
-  return DEFAULT_CONFIG.authUrl.replace('{authEnv}', environment);
+// Helper function to build Auth URL — each server variable maps to a named parameter
+export function buildAuthUrl(
+  authEnv: string = SERVER_ENVIRONMENTS.auth.authEnv?.default,
+  baseDomain: string = SERVER_ENVIRONMENTS.auth.baseDomain?.default
+): string {
+  let url = DEFAULT_CONFIG.authUrl;
+  url = url.replace('{authEnv}', authEnv);
+  url = url.replace('{baseDomain}', baseDomain);
+  return url;
 }
+
+// OAuth2 token URL resolved with spec defaults — use buildAuthUrl() for custom environments
+export const OAUTH2_TOKEN_URL = buildAuthUrl();

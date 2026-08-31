@@ -17,68 +17,74 @@
 let cryptoAdapter = null;
 let webSocketAdapter = null;
 
+// Capture the CommonJS require (when present) once at module scope. This avoids inline
+// require() calls inside functions while preserving the exact lazy-loading behavior:
+// in pure-ESM/browser environments `require` is absent so this is null and the
+// browser code paths are taken instead. Native node modules are never bundled for browser.
+const nodeRequire = typeof require === 'function' ? require : null;
+
 /**
  * Get crypto implementation for current environment
  * @returns {Object} Crypto implementation with UUID generation methods
  */
 export async function getCrypto() {
-    if (cryptoAdapter) return cryptoAdapter;
+  if (cryptoAdapter) return cryptoAdapter;
 
-    // Determine environment and load appropriate crypto implementation
-    if (typeof window !== 'undefined' || typeof self !== 'undefined' || typeof globalThis?.document !== 'undefined') {
-        // Browser environment - import browser crypto polyfill
-        const { default: cryptoPolyfill } = await import('./browser/crypto-polyfill.js');
-        cryptoAdapter = cryptoPolyfill;
-    } else {
-        // Node.js environment - use native crypto module and uuid package
-        try {
-            const { randomUUID, getRandomValues } = await import('crypto');
-            const { v7: uuidv7 } = await import('uuid');
-            cryptoAdapter = {
-                randomUUID: randomUUID || (() => {
-                    throw new Error('randomUUID not available in this Node.js version');
-                }),
-                generateUUID: randomUUID || (() => {
-                    throw new Error('randomUUID not available in this Node.js version');
-                }),
-                // Generate short ID using UUID v7 for cryptographic security
-                // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
-                generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
-                getRandomValues: getRandomValues || ((array) => {
-                    const crypto = require('crypto');
-                    const bytes = crypto.randomBytes(array.length);
-                    for (let i = 0; i < array.length; i++) {
-                        array[i] = bytes[i];
-                    }
-                    return array;
-                })
-            };
-        } catch (error) {
-            // Fallback for environments without native crypto - use uuid package for ID generation
-            try {
-                const { v7: uuidv7 } = await import('uuid');
-                cryptoAdapter = {
-                    randomUUID: () => uuidv7(),
-                    generateUUID: () => uuidv7(),
-                    // Generate short ID using UUID v7 for cryptographic security
-                    // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
-                    generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
-                    getRandomValues: (array) => {
-                        // Last resort fallback for getRandomValues when crypto is unavailable
-                        // Note: This uses Math.random() which is not cryptographically secure
-                        for (let i = 0; i < array.length; i++) {
-                            array[i] = Math.floor(Math.random() * 256);
-                        }
-                        return array;
-                    }
-                };
-            } catch (uuidError) {
-                throw new Error('Neither native crypto nor uuid package available');
+  // Determine environment and load appropriate crypto implementation
+  if (typeof window !== 'undefined' || typeof globalThis.self !== 'undefined' || typeof globalThis?.document !== 'undefined') {
+    // Browser environment - import browser crypto polyfill
+    const { default: cryptoPolyfill } = await import('./browser/crypto-polyfill.js');
+    cryptoAdapter = cryptoPolyfill;
+  } else {
+    // Node.js environment - use native crypto module and uuid package
+    try {
+      const cryptoModule = await import('crypto');
+      const { randomUUID, getRandomValues } = cryptoModule;
+      const { v7: uuidv7 } = await import('uuid');
+      cryptoAdapter = {
+        randomUUID: randomUUID || (() => {
+          throw new Error('randomUUID not available in this Node.js version');
+        }),
+        generateUUID: randomUUID || (() => {
+          throw new Error('randomUUID not available in this Node.js version');
+        }),
+        // Generate short ID using UUID v7 for cryptographic security
+        // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
+        generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
+        getRandomValues: getRandomValues || ((array) => {
+          const bytes = cryptoModule.randomBytes(array.length);
+          for (let i = 0; i < array.length; i += 1) {
+            array[i] = bytes[i];
+          }
+          return array;
+        }),
+      };
+    } catch (error) {
+      // Fallback for environments without native crypto - use uuid package for ID generation
+      try {
+        const { v7: uuidv7 } = await import('uuid');
+        cryptoAdapter = {
+          randomUUID: () => uuidv7(),
+          generateUUID: () => uuidv7(),
+          // Generate short ID using UUID v7 for cryptographic security
+          // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
+          generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
+          getRandomValues: (array) => {
+            // Last resort fallback for getRandomValues when crypto is unavailable
+            // Note: This uses Math.random() which is not cryptographically secure
+            for (let i = 0; i < array.length; i++) {
+              array[i] = Math.floor(Math.random() * 256);
             }
-        }
+            return array;
+          },
+        };
+      } catch (uuidError) {
+        throw new Error('Neither native crypto nor uuid package available');
+      }
     }
+  }
 
-    return cryptoAdapter;
+  return cryptoAdapter;
 }
 
 /**
@@ -86,48 +92,48 @@ export async function getCrypto() {
  * @returns {Object} Crypto implementation
  */
 export function getCryptoSync() {
-    if (cryptoAdapter) return cryptoAdapter;
+  if (cryptoAdapter) return cryptoAdapter;
 
-    // For synchronous access, we need to have the crypto already loaded
-    // This is primarily used in UMD builds where crypto-polyfill is pre-imported
-    if (typeof window !== 'undefined' || typeof self !== 'undefined' || typeof globalThis?.document !== 'undefined') {
-        // Browser environment - check for globally available crypto
-        if (typeof globalThis?.crypto?.generateUUID === 'function') {
-            cryptoAdapter = globalThis.crypto;
-        } else if (typeof window?.crypto?.generateUUID === 'function') {
-            cryptoAdapter = window.crypto;
-        } else {
-            throw new Error('Crypto polyfill not loaded. Import crypto-polyfill.js first or use getCrypto() async method.');
-        }
+  // For synchronous access, we need to have the crypto already loaded
+  // This is primarily used in UMD builds where crypto-polyfill is pre-imported
+  if (typeof window !== 'undefined' || typeof globalThis.self !== 'undefined' || typeof globalThis?.document !== 'undefined') {
+    // Browser environment - check for globally available crypto
+    if (typeof globalThis?.crypto?.generateUUID === 'function') {
+      cryptoAdapter = globalThis.crypto;
+    } else if (typeof window?.crypto?.generateUUID === 'function') {
+      cryptoAdapter = window.crypto;
     } else {
-        // Node.js environment - use require for synchronous loading
-        try {
-            const crypto = require('crypto');
-            const { v7: uuidv7 } = require('uuid');
-            cryptoAdapter = {
-                randomUUID: crypto.randomUUID || (() => {
-                    throw new Error('randomUUID not available in this Node.js version');
-                }),
-                generateUUID: crypto.randomUUID || (() => {
-                    throw new Error('randomUUID not available in this Node.js version');
-                }),
-                // Generate short ID using UUID v7 for cryptographic security
-                // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
-                generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
-                getRandomValues: crypto.getRandomValues || ((array) => {
-                    const bytes = crypto.randomBytes(array.length);
-                    for (let i = 0; i < array.length; i++) {
-                        array[i] = bytes[i];
-                    }
-                    return array;
-                })
-            };
-        } catch (error) {
-            throw new Error('Native crypto module not available in this environment');
-        }
+      throw new Error('Crypto polyfill not loaded. Import crypto-polyfill.js first or use getCrypto() async method.');
     }
+  } else {
+    // Node.js environment - use require for synchronous loading
+    try {
+      const crypto = nodeRequire('crypto');
+      const { v7: uuidv7 } = nodeRequire('uuid');
+      cryptoAdapter = {
+        randomUUID: crypto.randomUUID || (() => {
+          throw new Error('randomUUID not available in this Node.js version');
+        }),
+        generateUUID: crypto.randomUUID || (() => {
+          throw new Error('randomUUID not available in this Node.js version');
+        }),
+        // Generate short ID using UUID v7 for cryptographic security
+        // Returns first 9 characters of UUID v7 (without hyphens) for backward compatibility
+        generateShortId: () => uuidv7().replace(/-/g, '').substring(0, 9),
+        getRandomValues: crypto.getRandomValues || ((array) => {
+          const bytes = crypto.randomBytes(array.length);
+          for (let i = 0; i < array.length; i++) {
+            array[i] = bytes[i];
+          }
+          return array;
+        }),
+      };
+    } catch (error) {
+      throw new Error('Native crypto module not available in this environment');
+    }
+  }
 
-    return cryptoAdapter;
+  return cryptoAdapter;
 }
 
 /**
@@ -135,30 +141,30 @@ export function getCryptoSync() {
  * @returns {Promise<WebSocket>} WebSocket constructor
  */
 export async function getWebSocket() {
-    if (webSocketAdapter) return webSocketAdapter;
+  if (webSocketAdapter) return webSocketAdapter;
 
-    if (typeof WebSocket !== 'undefined') {
-        // WebSocket is globally available (browser, modern Node.js)
-        webSocketAdapter = WebSocket;
-    } else {
-        // Node.js environment - load ws library
-        try {
-            const { default: WS } = await import('ws');
-            webSocketAdapter = WS;
-        } catch (error) {
-            throw new Error('WebSocket not available. Install "ws" package for Node.js environments.');
-        }
+  if (typeof WebSocket !== 'undefined') {
+    // WebSocket is globally available (browser, modern Node.js)
+    webSocketAdapter = WebSocket;
+  } else {
+    // Node.js environment - load ws library
+    try {
+      const { default: WS } = await import('ws');
+      webSocketAdapter = WS;
+    } catch (error) {
+      throw new Error('WebSocket not available. Install "ws" package for Node.js environments.');
     }
+  }
 
-    return webSocketAdapter;
+  return webSocketAdapter;
 }
 
 /**
  * Reset adapters (useful for testing)
  */
 export function resetAdapters() {
-    cryptoAdapter = null;
-    webSocketAdapter = null;
+  cryptoAdapter = null;
+  webSocketAdapter = null;
 }
 
 /**
@@ -166,7 +172,7 @@ export function resetAdapters() {
  * @returns {boolean} True if browser environment
  */
 export function isBrowser() {
-    return typeof window !== 'undefined' || typeof self !== 'undefined' || typeof globalThis?.document !== 'undefined';
+  return typeof window !== 'undefined' || typeof globalThis.self !== 'undefined' || typeof globalThis?.document !== 'undefined';
 }
 
 /**
@@ -174,7 +180,7 @@ export function isBrowser() {
  * @returns {boolean} True if Node.js environment
  */
 export function isNode() {
-    return typeof process !== 'undefined' && process?.versions?.node;
+  return typeof process !== 'undefined' && process?.versions?.node;
 }
 
 /**
@@ -182,9 +188,9 @@ export function isNode() {
  * @returns {string} 'browser', 'node', or 'unknown'
  */
 export function getEnvironment() {
-    if (isBrowser()) return 'browser';
-    if (isNode()) return 'node';
-    return 'unknown';
+  if (isBrowser()) return 'browser';
+  if (isNode()) return 'node';
+  return 'unknown';
 }
 
 // Note: This module provides an abstraction layer for environment-specific APIs

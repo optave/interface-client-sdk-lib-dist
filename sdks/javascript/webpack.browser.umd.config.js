@@ -5,8 +5,8 @@ const shouldMinify = process.env.FULL !== '1';
 const filename = shouldMinify ? 'browser.umd.js' : 'browser.umd.full.js';
 
 export default createUMDBase({
-    buildTarget: 'browser',
-    filename,
-    minimize: shouldMinify,
-    salesforceBuild: false
+  buildTarget: 'browser',
+  filename,
+  minimize: shouldMinify,
+  salesforceBuild: false,
 });
