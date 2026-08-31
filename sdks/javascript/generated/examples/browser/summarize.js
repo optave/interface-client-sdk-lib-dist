@@ -2,7 +2,7 @@
  * ⚠️  GENERATED FILE - DO NOT EDIT MANUALLY
  *
  * Auto-generated summarize browser example
- * Generated from: Optave Client WebSocket API v3.2.1
+ * Generated from: Optave Client WebSocket API (Protocol v1.0.0)
  *
  * Client sends a summarize action request
  * Uses tokenProvider pattern for secure browser authentication.
@@ -77,7 +77,7 @@ async function sendSummarizeRequest() {
                               "deviceInfo": "iOS/18.2, iPhone15,3",
                               "deviceType": "mobile",
                               "language": "en-US",
-                              "location": "40.7128,-74.0060",
+                              "location": "US-NY",
                               "medium": "chat",
                               "section": "support_page"
                     },
