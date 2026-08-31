@@ -53,7 +53,50 @@ generated/
 
 These files are stable, version-locked, and derived from the AsyncAPI specification. They're ready to use as-is.
 
+## Build System Architecture
+
+### Platform-Specific Build Targets
+
+- **Webpack**: Bundles to multiple formats (ESM and UMD) with optimization and minification
+- **Target Environments**: Modern JavaScript support (ES6+) without transpilation
+  - **Browser**: Chrome 80+, Firefox 74+, Safari 14.1+, Edge 80+ (`target: 'web'`)
+    - Based on usage of class field declarations and optional chaining operator
+    - Chrome 80+ (February 2020), Firefox 74+ (March 2020), Safari 14.1+ (April 2021), Edge 80+ (February 2020)
+  - **Node.js**: 20.0.0+ (`target: 'node'`)
+- **Output**: Multiple build formats (browser.mjs, server.mjs, browser.umd.js, server.umd.js)
+- **CSP Compliance**: Browser builds exclude AJV and use platform-specific implementations to prevent CSP violations, ensuring compatibility with strict Content Security Policy environments like Salesforce Lightning
+- **Platform Architecture**: Runtime organized under `runtime/core/` (shared) and `runtime/platform/browser/` and `runtime/platform/node/` for environment-specific optimizations
+
+### Build Architecture Principles
+
+**Important**: UMD builds are specifically designed for constrained environments (CSP compliance, Salesforce Lightning) and deliberately exclude certain dependencies regardless of target platform. Server UMD ≠ server ESM in terms of bundling strategy.
+
+Always examine:
+- Build-comparison tests
+- CSP compliance tests
+- `BUILD-TESTING.md` documentation
+
+Before modifying externals configuration.
+
+### External Dependency Resolution
+
+When tests fail due to external dependency resolution (like crypto module), fix the TEST ENVIRONMENT, never change the production build configuration. Mock missing externals in test contexts rather than bundling them into production builds. The test environment should adapt to the build architecture, not vice versa.
+
 ## Build Scripts
+
+### Available Build Commands
+
+**Development Build**: `npm run build` or `npm run build:all:dev` - Complete build with validation, analysis, and governance checks
+**Production Build**: `npm run build:all:prod` - Optimized build for production (skips dev-only checks)
+**Full Build**: `npm run build:all:full` - Build with detailed webpack bundles (FULL=1 flag)
+
+All builds compile the SDK using webpack into multiple build targets:
+- `dist/browser.mjs` - Browser ES module
+- `dist/server.mjs` - Server ES module
+- `dist/browser.umd.js` - Browser UMD bundle
+- `dist/server.umd.js` - Server UMD bundle
+
+**Dependencies**: `npm install` - Installs all dependencies
 
 ### Production Build (Recommended)
 

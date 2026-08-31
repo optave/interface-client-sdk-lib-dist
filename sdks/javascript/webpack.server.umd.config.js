@@ -4,18 +4,15 @@ import { createUMDBase } from './webpack.shared.umd.base.js';
 const shouldMinify = process.env.FULL !== '1';
 const filename = shouldMinify ? 'server.umd.js' : 'server.umd.full.js';
 
-// Server UMD configuration for Salesforce Lightning deployment
-// - Deploy as .js static resource in Salesforce (NOT for Node.js require())
-// - Access via globalThis.OptaveJavaScriptSDK or window.OptaveJavaScriptSDK
-// - Test using vm.runInNewContext() or browser environment, NOT require()
-
-// Current approach: Using webpack's standard UMD with export:'default' to avoid getter patterns.
-// We also perform an explicit globalThis assignment inside umd-entry.js so that even when
-// the AMD branch runs (define()), the constructor is still reachable via globalThis.OptaveJavaScriptSDK.
+// Server UMD configuration for Node.js environments
+// - Targets Node.js runtime with UMD module format
+// - Use via require() in CommonJS environments
+// - Externalizes Node.js built-in modules (crypto, events, etc.)
+// - Access via require('path/to/server.umd.js') or as UMD global
 
 export default createUMDBase({
-    buildTarget: 'server',
-    filename,
-    minimize: shouldMinify,
-    salesforceBuild: true
+  buildTarget: 'server',
+  filename,
+  minimize: shouldMinify,
+  salesforceBuild: false, // Server UMD is for Node.js, not Salesforce
 });
