@@ -1,15 +1,19 @@
-# Generated Artifacts
+# SDK Internal Components
 
-This folder is intended to hold generated outputs derived from `specs/asyncapi.yaml`.
+This folder contains type definitions, validators, and configuration automatically generated from Optave's AsyncAPI specification.
 
-Currently included:
-- `types.d.ts` – TypeScript definitions for core payload / envelope / response schemas and helper types.
-- `validators.js` – Precompiled Ajv validators for selected schemas.
-- `validators.d.ts` – Type declarations for the validator functions.
-- `constants.js` – Generated constants derived from the spec.
-- `connection-config.ts` – Connection configuration types and definitions.
-- `index.ts` – Main entry point for generated artifacts.
-- `examples/` – Generated example files for browser and server environments.
-- (Optional) JSON copy of the spec produced via `npm run spec:generate:json` (placed in `.asyncapi-docs/`).
+## Contents
 
-Do NOT manually edit generated files; re-run the generation scripts instead.
+- `types.d.ts` – TypeScript definitions for message schemas and response types
+- `validators.js` – Runtime validators for message validation
+- `validators.d.ts` – Type declarations for validator functions
+- `constants.js` – SDK version and configuration constants
+- `connection-config.ts` – Connection configuration types
+- `index.ts` – Internal module exports
+- `examples/` – Usage examples for browser and server environments
+
+## Important Notes
+
+**Do not modify these files.** They are automatically generated and maintained by the SDK team.
+
+These files are included in the package to provide TypeScript type definitions and enable strict validation when `strictValidation` is enabled in the SDK configuration.
