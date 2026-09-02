@@ -64,20 +64,46 @@ declare class OptaveJavaScriptSDK {
     elevate(params: any): Promise<any>;
     customerInteraction(params: any): Promise<any>;
     interaction(params: any): Promise<any>;
+    assistant(params: any): Promise<any>;
     reception(params: any): Promise<any>;
     summarize(params: any): Promise<any>;
     translate(params: any): Promise<any>;
     recommend(params: any): Promise<any>;
     insights(params: any): Promise<any>;
+    assistantAsync(params: any, opts?: any): Promise<any>;
     disconnect(): void;
     isConnected(): boolean;
     on(event: string, listener: (...args: any[]) => void): this;
     emit(event: string, ...args: any[]): boolean;
 }
 
+type AuthTransport = 'subprotocol' | 'query';
+declare const SERVER_ENVIRONMENTS: {
+    websocket: {
+        wsEnv: {
+            default: string;
+            examples: string[];
+        };
+        baseDomain: {
+            default: string;
+            examples: string[];
+        };
+    };
+    auth: {
+        authEnv: {
+            default: string;
+            examples: string[];
+        };
+        baseDomain: {
+            default: string;
+            examples: string[];
+        };
+    };
+};
+declare function buildWebSocketUrl(wsEnv?: string, baseDomain?: string): string;
+declare function buildAuthUrl(authEnv?: string, baseDomain?: string): string;
 declare const OAUTH2_TOKEN_URL: string;
 
-type AuthTransport = 'subprotocol' | 'query';
 interface GeneratedClientConfig {
     websocketUrl: string;
     authUrl: string;
@@ -86,21 +112,5 @@ interface GeneratedClientConfig {
 }
 declare const createDefaultConfig: () => GeneratedClientConfig;
 declare const DEFAULT_CONFIG: GeneratedClientConfig;
-declare const SERVER_ENVIRONMENTS: {
-    readonly websocket: {
-        readonly wsEnv: {
-            readonly default: "default";
-            readonly examples: readonly ["default", "staging", "production"];
-        };
-    };
-    readonly auth: {
-        readonly authEnv: {
-            readonly default: "default";
-            readonly examples: readonly ["default", "staging", "production"];
-        };
-    };
-};
-declare function buildWebSocketUrl(environment?: string): string;
-declare function buildAuthUrl(environment?: string): string;
 
 export { type AuthCredentials, type AuthTokenResponse, type AuthTransport, DEFAULT_CONFIG, type GeneratedClientConfig, type Logger, type MessageEnvelope, OAUTH2_TOKEN_URL, OptaveJavaScriptSDK, type Opts, SERVER_ENVIRONMENTS, type SdkEvents, type WebSocketOptions, buildAuthUrl, buildWebSocketUrl, createDefaultConfig };

@@ -8,10 +8,15 @@
  */
 
 /**
- * Status reporting with consistent icons and colors
+ * Status reporting with consistent icons and colors.
+ *
+ * Implemented as a plain object (not a class) because it only exposes static-style
+ * helpers and shared icon constants; no instances are ever created. Methods reference
+ * `this` to access sibling members, which works since they are invoked as
+ * `StatusReporter.method(...)`.
  */
-export class StatusReporter {
-  static icons = {
+export const StatusReporter = {
+  icons: {
     SUCCESS: '✅',
     ERROR: '❌',
     WARNING: '⚠️',
@@ -19,8 +24,8 @@ export class StatusReporter {
     INFO: '📊',
     INCREASE: '📈',
     DECREASE: '📉',
-    NEUTRAL: '➖'
-  };
+    NEUTRAL: '➖',
+  },
 
   /**
    * Get status icon based on condition
@@ -29,7 +34,7 @@ export class StatusReporter {
    * @param {number} changeValue - Positive/negative change value
    * @returns {string} Appropriate icon
    */
-  static getIcon(status, hasChange = false, changeValue = 0) {
+  getIcon(status, hasChange = false, changeValue = 0) {
     switch (status) {
       case 'error':
       case 'critical':
@@ -47,7 +52,7 @@ export class StatusReporter {
       default:
         return this.icons.INFO;
     }
-  }
+  },
 
   /**
    * Format status message with icon
@@ -57,28 +62,32 @@ export class StatusReporter {
    * @param {number} changeValue - Change value
    * @returns {string} Formatted status message
    */
-  static formatStatus(status, message, hasChange = false, changeValue = 0) {
+  formatStatus(status, message, hasChange = false, changeValue = 0) {
     const icon = this.getIcon(status, hasChange, changeValue);
     return `${icon} ${message}`;
-  }
-}
+  },
+};
 
 /**
- * Console output formatting utilities
+ * Console output formatting utilities.
+ *
+ * Implemented as a plain object (not a class) because it only exposes static-style
+ * helpers and is never instantiated. Methods reference `this` to call sibling helpers,
+ * which works since they are invoked as `ConsoleFormatter.method(...)`.
  */
-export class ConsoleFormatter {
+export const ConsoleFormatter = {
   /**
    * Print a header with decorative borders
    * @param {string} title - Header title
    * @param {number} width - Total width (default: 80)
    * @param {string} char - Border character (default: '=')
    */
-  static header(title, width = 80, char = '=') {
+  header(title, width = 80, char = '=') {
     const border = char.repeat(width);
     console.log(border);
     console.log(title);
     console.log(border);
-  }
+  },
 
   /**
    * Print a section separator
@@ -86,20 +95,20 @@ export class ConsoleFormatter {
    * @param {number} width - Separator width (default: 50)
    * @param {string} char - Separator character (default: '=')
    */
-  static section(title, width = 50, char = '=') {
+  section(title, width = 50, char = '=') {
     console.log(`\n${title}`);
     console.log(char.repeat(width));
-  }
+  },
 
   /**
    * Print a subsection with lighter separator
    * @param {string} title - Subsection title
    * @param {number} width - Separator width (default: 30)
    */
-  static subsection(title, width = 30) {
+  subsection(title, width = 30) {
     console.log(`\n${title}`);
     console.log('-'.repeat(width));
-  }
+  },
 
   /**
    * Create a table row with consistent spacing
@@ -107,12 +116,12 @@ export class ConsoleFormatter {
    * @param {Array} widths - Column widths
    * @returns {string} Formatted table row
    */
-  static tableRow(columns, widths) {
+  tableRow(columns, widths) {
     return columns.map((col, i) => {
       const width = widths[i] || 15;
       return String(col).padEnd(width);
     }).join(' ');
-  }
+  },
 
   /**
    * Print table with headers and rows
@@ -120,49 +129,50 @@ export class ConsoleFormatter {
    * @param {Array} rows - Table rows (array of arrays)
    * @param {Array} widths - Column widths
    */
-  static table(headers, rows, widths) {
+  table(headers, rows, widths) {
     // Calculate default widths if not provided
-    if (!widths) {
-      widths = headers.map((header, i) => {
-        const maxContentLength = Math.max(
-          header.length,
-          ...rows.map(row => String(row[i] || '').length)
-        );
-        return Math.max(maxContentLength + 2, 10);
-      });
-    }
+    const colWidths = widths || headers.map((header, i) => {
+      const maxContentLength = Math.max(
+        header.length,
+        ...rows.map((row) => String(row[i] || '').length),
+      );
+      return Math.max(maxContentLength + 2, 10);
+    });
 
     // Print headers
-    console.log(this.tableRow(headers, widths));
-    console.log(this.tableRow(headers.map(() => '-'), widths).replace(/ /g, '-'));
+    console.log(this.tableRow(headers, colWidths));
+    console.log(this.tableRow(headers.map(() => '-'), colWidths).replace(/ /g, '-'));
 
     // Print rows
-    rows.forEach(row => {
-      console.log(this.tableRow(row, widths));
+    rows.forEach((row) => {
+      console.log(this.tableRow(row, colWidths));
     });
-  }
-}
+  },
+};
 
 /**
- * Markdown report generator
+ * Markdown report generator.
+ *
+ * Implemented as a plain object (not a class) because it only exposes static-style
+ * helpers and is never instantiated.
  */
-export class MarkdownReporter {
+export const MarkdownReporter = {
   /**
    * Generate markdown table
    * @param {Array} headers - Table headers
    * @param {Array} rows - Table rows
    * @returns {string} Markdown table
    */
-  static table(headers, rows) {
+  table(headers, rows) {
     let markdown = `| ${headers.join(' | ')} |\n`;
     markdown += `|${headers.map(() => '--------').join('|')}|\n`;
 
-    rows.forEach(row => {
+    rows.forEach((row) => {
       markdown += `| ${row.join(' | ')} |\n`;
     });
 
     return markdown;
-  }
+  },
 
   /**
    * Generate markdown section with header
@@ -170,10 +180,10 @@ export class MarkdownReporter {
    * @param {number} level - Header level (1-6)
    * @returns {string} Markdown header
    */
-  static section(title, level = 2) {
+  section(title, level = 2) {
     const hashes = '#'.repeat(Math.max(1, Math.min(6, level)));
     return `${hashes} ${title}\n\n`;
-  }
+  },
 
   /**
    * Generate collapsible details section
@@ -181,9 +191,9 @@ export class MarkdownReporter {
    * @param {string} content - Detailed content
    * @returns {string} Markdown details block
    */
-  static details(summary, content) {
+  details(summary, content) {
     return `<details>\n<summary>${summary}</summary>\n\n${content}\n\n</details>\n`;
-  }
+  },
 
   /**
    * Generate code block
@@ -191,10 +201,10 @@ export class MarkdownReporter {
    * @param {string} language - Language identifier
    * @returns {string} Markdown code block
    */
-  static codeBlock(content, language = '') {
+  codeBlock(content, language = '') {
     return `\`\`\`${language}\n${content}\n\`\`\`\n`;
-  }
-}
+  },
+};
 
 /**
  * Unified report generator that handles both console and markdown outputs
@@ -259,7 +269,7 @@ export class UnifiedReporter {
     if (this.format === 'console') {
       console.log(formatted);
     } else if (this.format === 'markdown') {
-      this.output.push(formatted + '\n');
+      this.output.push(`${formatted}\n`);
     }
   }
 
@@ -271,7 +281,7 @@ export class UnifiedReporter {
     if (this.format === 'console') {
       console.log(text);
     } else if (this.format === 'markdown') {
-      this.output.push(text + '\n');
+      this.output.push(`${text}\n`);
     }
   }
 
@@ -295,10 +305,10 @@ export class UnifiedReporter {
   generate() {
     if (this.format === 'markdown') {
       return this.output.join('\n');
-    } else if (this.format === 'json') {
+    } if (this.format === 'json') {
       return JSON.stringify({
         timestamp: new Date().toISOString(),
-        content: this.output
+        content: this.output,
       }, null, 2);
     }
     return '';
