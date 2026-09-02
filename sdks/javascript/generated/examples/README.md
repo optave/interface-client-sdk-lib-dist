@@ -4,8 +4,8 @@
 
 This file was automatically generated from AsyncAPI specification.
 
-- **Generated from**: Optave Client WebSocket API v3.2.1
-- **Generated on**: 2025-09-26T21:27:15.926Z
+- **Generated from**: Optave Client WebSocket API (Protocol v1.0.0)
+- **Generated on**: 2026-09-02T23:31:19.009Z
 - **To regenerate**: `npm run spec:generate:examples`
 
 This directory contains **automatically generated** examples for using the Optave JavaScript SDK. These examples are generated from the AsyncAPI specification to ensure perfect consistency with the current API schema.
@@ -18,6 +18,7 @@ generated/examples/
 │   ├── adjust.js
 │   ├── customerinteraction.js
 │   ├── interaction.js
+│   ├── assistant.js
 │   ├── elevate.js
 │   ├── insights.js
 │   ├── recommend.js
@@ -28,6 +29,7 @@ generated/examples/
     ├── adjust.js
     ├── customerinteraction.js
     ├── interaction.js
+    ├── assistant.js
     ├── elevate.js
     ├── insights.js
     ├── recommend.js
@@ -69,6 +71,7 @@ import OptaveJavaScriptSDK from '../dist/browser.mjs';
 - `adjust.js` - Client sends an adjust action request
 - `customerinteraction.js` - (Deprecated) Client sends a customer interaction action request (use interaction)
 - `interaction.js` - Client sends an interaction action request
+- `assistant.js` - Client sends an assistant action request
 - `elevate.js` - Client sends an elevate action request
 - `insights.js` - Client sends an insights action request
 - `recommend.js` - Client sends a recommend action request
@@ -98,6 +101,7 @@ import OptaveJavaScriptSDK from '../dist/server.mjs';
 - `adjust.js` - Client sends an adjust action request
 - `customerinteraction.js` - (Deprecated) Client sends a customer interaction action request (use interaction)
 - `interaction.js` - Client sends an interaction action request
+- `assistant.js` - Client sends an assistant action request
 - `elevate.js` - Client sends an elevate action request
 - `insights.js` - Client sends an insights action request
 - `recommend.js` - Client sends a recommend action request
@@ -154,5 +158,5 @@ For complete SDK documentation, see:
 
 ---
 
-**Generated from**: Optave Client WebSocket API v3.2.1
-**Generated on**: 2025-09-26T21:27:15.927Z
+**Generated from**: Optave Client WebSocket API (Protocol v1.0.0)
+**Generated on**: 2026-09-02T23:31:19.009Z

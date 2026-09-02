@@ -54,25 +54,25 @@ try {
   console.log('  → Building browser ESM bundle...');
   execSync('webpack --config webpack.browser.config.js', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   console.log('\n  → Building server ESM bundle...');
   execSync('webpack --config webpack.server.config.js', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   console.log('\n  → Building browser UMD bundle...');
   execSync('webpack --config webpack.browser.umd.config.js', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   console.log('\n  → Building server UMD bundle...');
   execSync('webpack --config webpack.server.umd.config.js', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   // Step 2: Generate source maps
@@ -82,7 +82,7 @@ try {
 
   execSync('node scripts/prod/generate-source-maps.js', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   // Step 3: Build TypeScript declarations
@@ -92,7 +92,7 @@ try {
 
   execSync('tsup runtime/core/index.ts --dts --format esm,cjs --out-dir dist', {
     stdio: 'inherit',
-    cwd: rootDir
+    cwd: rootDir,
   });
 
   const endTime = Date.now();
@@ -110,7 +110,6 @@ try {
   console.log('  • server.umd.js    - Server UMD bundle');
   console.log('  • *.d.ts           - TypeScript declarations');
   console.log('  • *.map            - Source maps\n');
-
 } catch (error) {
   console.error('\n❌ Build failed:', error.message);
   console.error('\nTroubleshooting:');

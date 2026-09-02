@@ -10,15 +10,15 @@ import path from 'path';
  * Replaces Node.js modules with browser implementations
  */
 export const browserAliases = {
-    // Replace Node.js EventEmitter with browser implementation
-    'events': path.resolve('./runtime/platform/browser/event-emitter.js'),
-    // Replace AJV validators with CSP-safe browser implementation
-    '../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
-    '../../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
-    // Replace core errors with CSP-safe browser implementation
-    [path.resolve('./runtime/core/errors.js')]: path.resolve('./runtime/platform/browser/errors.js'),
-    // Replace Node.js WebSocket loader with browser implementation
-    '../platform/node/websocket-loader.js': path.resolve('./runtime/platform/browser/websocket-loader.js'),
+  // Replace Node.js EventEmitter with browser implementation
+  events: path.resolve('./runtime/platform/browser/event-emitter.js'),
+  // Replace AJV validators with CSP-safe browser implementation
+  '../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  '../../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  // Replace core errors with CSP-safe browser implementation
+  [path.resolve('./runtime/core/errors.js')]: path.resolve('./runtime/platform/browser/errors.js'),
+  // Replace Node.js WebSocket loader with browser implementation
+  '../platform/node/websocket-loader.js': path.resolve('./runtime/platform/browser/websocket-loader.js'),
 };
 
 /**
@@ -26,12 +26,12 @@ export const browserAliases = {
  * Ensures consistent lightweight validation across UMD builds
  */
 export const umdAliases = {
-    // Redirect generated validators to browser validators for consistent lightweight validation
-    '../../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
-    // Redirect platform validators to browser implementation
-    '../platform/browser/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
-    // Replace Node.js WebSocket loader with browser implementation since UMD runs in browser
-    '../platform/node/websocket-loader.js': path.resolve('./runtime/platform/browser/websocket-loader.js'),
+  // Redirect generated validators to browser validators for consistent lightweight validation
+  '../../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  // Redirect platform validators to browser implementation
+  '../platform/browser/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  // Replace Node.js WebSocket loader with browser implementation since UMD runs in browser
+  '../platform/node/websocket-loader.js': path.resolve('./runtime/platform/browser/websocket-loader.js'),
 };
 
 /**
@@ -58,9 +58,9 @@ export const umdAliases = {
  * - See: tests/scope/build/build-comparison.test.js (verifies 'events' is bundled)
  */
 export const browserUmdAliases = {
-    ...umdAliases,
-    // Use CSP-safe browser errors implementation
-    [path.resolve('./runtime/core/errors.js')]: path.resolve('./runtime/platform/browser/errors.js'),
+  ...umdAliases,
+  // Use CSP-safe browser errors implementation
+  [path.resolve('./runtime/core/errors.js')]: path.resolve('./runtime/platform/browser/errors.js'),
 };
 
 /**
@@ -68,17 +68,17 @@ export const browserUmdAliases = {
  * Excludes Node.js modules from browser bundles
  */
 export const fallbackBrowser = {
-    // Exclude Node.js modules from browser build
-    "ws": false,
-    "fs": false,
-    "path": false,
-    "crypto": false,
-    "stream": false,
-    "util": false,
-    "buffer": false,
-    // Exclude AJV to prevent CSP violations
-    "ajv": false,
-    "ajv-formats": false,
+  // Exclude Node.js modules from browser build
+  ws: false,
+  fs: false,
+  path: false,
+  crypto: false,
+  stream: false,
+  util: false,
+  buffer: false,
+  // Exclude AJV to prevent CSP violations
+  ajv: false,
+  'ajv-formats': false,
 };
 
 /**
@@ -86,13 +86,13 @@ export const fallbackBrowser = {
  * Base fallbacks for both browser and server UMD builds
  */
 export const fallbackUMD = {
-    // Exclude Node.js modules from UMD builds since they run in browser/Salesforce
-    "ws": false,
-    "fs": false,
-    "path": false,
-    "stream": false,
-    "util": false,
-    "buffer": false,
+  // Exclude Node.js modules from UMD builds since they run in browser/Salesforce
+  ws: false,
+  fs: false,
+  path: false,
+  stream: false,
+  util: false,
+  buffer: false,
 };
 
 /**
@@ -108,21 +108,36 @@ export const fallbackUMD = {
  * DO NOT SET 'events': false - this will break WebSocket events in Salesforce!
  */
 export const fallbackBrowserUMD = {
-    ...fallbackUMD,
-    // Browser builds get crypto polyfill
-    "crypto": path.resolve('./runtime/platform/browser/crypto-polyfill.js'),
-    // Browser UMD builds exclude AJV to prevent CSP violations
-    "ajv": false,
-    "ajv-formats": false,
-    // CRITICAL: 'events' is intentionally NOT listed here - it MUST be bundled
-    // See browserUmdAliases documentation above for full rationale
+  ...fallbackUMD,
+  // Browser builds get crypto polyfill
+  crypto: path.resolve('./runtime/platform/browser/crypto-polyfill.js'),
+  // Browser UMD builds exclude AJV to prevent CSP violations
+  ajv: false,
+  'ajv-formats': false,
+  // CRITICAL: 'events' is intentionally NOT listed here - it MUST be bundled
+  // See browserUmdAliases documentation above for full rationale
+};
+
+/**
+ * Server UMD specific aliases
+ * Server UMD runs in Node.js, so it should use Node.js WebSocket loader
+ */
+export const serverUmdAliases = {
+  // Redirect generated validators to browser validators for consistent lightweight validation
+  '../../generated/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  // Redirect platform validators to browser implementation
+  '../platform/browser/validators.js': path.resolve('./runtime/platform/browser/validators.js'),
+  // DO NOT alias websocket loader - server UMD uses Node.js WebSocket loader
 };
 
 /**
  * Server UMD specific fallback configuration
- * Server UMD excludes crypto (uses side-effect import) but allows AJV
+ * Server UMD runs in Node.js, so Node.js built-in modules are externalized (not bundled)
+ * The 'false' value means "keep as external" - webpack won't try to bundle it
  */
 export const fallbackServerUMD = {
-    ...fallbackUMD,
-    // Server UMD excludes crypto - uses side-effect import instead
+  ...fallbackUMD,
+  // Node.js built-in modules are external (provided by Node.js runtime)
+  crypto: false, // External - Node.js provides crypto
+  events: false, // External - Node.js provides events
 };

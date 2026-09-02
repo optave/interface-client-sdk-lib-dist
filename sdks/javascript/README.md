@@ -75,9 +75,9 @@ The SDK provides four optimized builds, each tailored for specific deployment en
 | Build | Module Format | Allows clientSecret | AJV Validation | CSP Safe | Intended Environments | Size (Uncompressed) | Size (Gzipped) |
 |-------|---------------|-------------------|----------------|----------|---------------------|-------------------|----------------|
 | **Browser ESM** | ES Module | ❌ No | ❌ External Only | ✅ Yes | Modern browsers, Vite, Webpack 5+, bundled apps | ~47KB | ~14KB |
-| **Browser UMD** | UMD | ❌ No | ❌ External Only | ✅ Yes | Salesforce Lightning, CDN, legacy browsers, CSP environments | ~50KB | ~14KB |
+| **Browser UMD** | UMD | ❌ No | ❌ External Only | ✅ Yes | Salesforce Lightning, CDN, legacy browsers, CSP environments | ~54KB | ~15KB |
 | **Server ESM** | ES Module | ✅ Yes | ✅ Full AJV | ❌ No | Node.js servers, microservices, backend APIs | ~164KB | ~25KB |
-| **Server UMD** | UMD | ✅ Yes | ❌ CSP-Safe Only | ✅ Yes | Salesforce backend, mixed browser environments, internal tooling | ~55KB | ~16KB |
+| **Server UMD** | UMD | ✅ Yes | ❌ External Only | ✅ Yes | Node.js CommonJS, legacy servers, mixed Node.js environments | ~49KB | ~14KB |
 
 ### Build Selection Guide
 
@@ -100,7 +100,7 @@ The SDK provides four optimized builds, each tailored for specific deployment en
 **⚙️ Validation Strategy**
 - **Browser builds**: Use lightweight, CSP-safe validation (no AJV)
 - **Server ESM**: Includes full AJV schema validation for data integrity
-- **Server UMD**: Uses CSP-safe validation (no AJV) for Salesforce compatibility
+- **Server UMD**: Uses CSP-safe validation (no AJV) for maximum compatibility
 - All builds validate required fields and basic payload structure
 
 ### Automatic Build Selection
@@ -762,7 +762,7 @@ const interactionParams = {
             deviceInfo: "iOS/18.2, iPhone15,3",
             deviceType: "mobile",
             language: "en-US",
-            location: "40.7128,-74.0060", // GPS coordinates
+            location: "US-NY", // province grain (ISO 3166-2); never precise coordinates
             medium: "chat", // options: "chat", "voice", "email"
             section: "support_page",
         },
@@ -843,6 +843,8 @@ The SDK manages a default payload structure that encapsulates session informatio
 
 - **session**: Contains session tracking information including `sessionId`, channel details (browser, deviceInfo, deviceType, etc.), and interface information.
 - **request**: Details about the request including `requestId`, context, connections, attributes, scope (with structured conversations and interactions), and settings.
+
+Typed payload fields are the analytics context vocabulary (conversation identity via `threadId`, pseudonymous `userId`, province-grain `channel.location`, A/B `variant`, and so on). `request.reference` is client-custom labels only. The SDK captures this context; it never emits to the analytics pipeline. See [analytics-payload-field-map.md](../../docs/architecture/analytics-payload-field-map.md).
 
 
 ### Merging Strategy
@@ -963,7 +965,7 @@ async function run() {
                     deviceInfo: "iOS/18.2, iPhone15,3",
                     deviceType: "mobile",
                     language: "en-US",
-                    location: "40.7128,-74.0060", // GPS coordinates
+                    location: "US-NY", // province grain (ISO 3166-2); never precise coordinates
                     medium: "chat", // options: "chat", "voice", "email"
                     section: "support_page",
                 },
@@ -1118,8 +1120,8 @@ The SDK provides several static methods and constants for accessing metadata and
 import OptaveJavaScriptSDK from '@optave/client-sdk';
 
 // Version information
-const sdkVersion = OptaveJavaScriptSDK.getSdkVersion(); // e.g., "3.2.1"
-const specVersion = OptaveJavaScriptSDK.getSpecVersion(); // e.g., "3.2.1"
+const sdkVersion = OptaveJavaScriptSDK.getSdkVersion(); // e.g., "3.6.0" (SDK implementation version)
+const specVersion = OptaveJavaScriptSDK.getSpecVersion(); // Returns: "1.0.0" (AsyncAPI protocol version - static)
 const schemaRef = OptaveJavaScriptSDK.getSchemaRef(); // e.g., "optave.message.v3"
 
 // Constants
